@@ -51,14 +51,16 @@ ALL_OPERATIONS = [
 OPERATIONS_04 = [*ALL_OPERATIONS, "core.listDrafts"]
 
 
-def discovery(*, off: tuple[str, ...] = (), operations: Iterable[str] = ALL_OPERATIONS) -> Discovery:
+def discovery(
+    *, off: tuple[str, ...] = (), operations: Iterable[str] = ALL_OPERATIONS, time_zone: str = ZONE
+) -> Discovery:
     """What FamilyOS says about itself; ``off`` switches extensions off."""
     ids = ["calendar", "lists", "chores", "board"]
     return Discovery.from_dict(
         {
             "api": "v1",
             "familyOS": "0.3.0",
-            "timeZone": ZONE,
+            "timeZone": time_zone,
             "language": "en",
             "caller": {"app": {"id": "app_1", "name": "Home Assistant", "mode": "apply"}, "memberId": None},
             "extensions": [{"id": i, "version": "0.3.0", "enabled": i not in off} for i in ids],

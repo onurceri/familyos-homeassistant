@@ -18,6 +18,7 @@ from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
 from .common import ALL_OPERATIONS, OPERATIONS_04, Stream, changes, discovery, draft_summary, make_entry
@@ -51,6 +52,21 @@ async def test_first_refresh_reads_everything_once(
     assert [o.title for o in data.occurrences] == ["Dentist", "Swimming", "Trip"]
     assert data.today == dt.date(2026, 10, 20)
     assert data.features == {"calendar", "shopping", "tasks", "chores", "board", "drafts"}
+
+
+async def test_uses_the_family_time_zone(hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock) -> None:
+    client.discover.return_value = discovery(time_zone="America/New_York")
+    await entry.runtime_data.async_refresh()
+    assert str(entry.runtime_data.time_zone) == "America/New_York"
+
+
+async def test_an_unknown_time_zone_falls_back_to_home_assistants(
+    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    client.discover.return_value = discovery(time_zone="Nowhere/Atlantis")
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.last_update_success
+    assert entry.runtime_data.time_zone is dt_util.get_default_time_zone()
 
 
 async def test_nothing_changed_reads_only_the_suggestions(

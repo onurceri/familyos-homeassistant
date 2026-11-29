@@ -2,7 +2,6 @@
 
 import datetime as dt
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from familyos import Occurrence
 from homeassistant.components.calendar import CalendarEntity, CalendarEntityFeature, CalendarEvent
@@ -28,11 +27,11 @@ async def async_setup_entry(
     async_add_entities([FamilyCalendar(entry.runtime_data, entry)])
 
 
-def _plain_moment(value: dt.datetime | dt.date, zone: ZoneInfo) -> dt.datetime | dt.date:
+def _plain_moment(value: dt.datetime | dt.date, zone: dt.tzinfo) -> dt.datetime | dt.date:
     return value.astimezone(zone) if isinstance(value, dt.datetime) else value
 
 
-def to_calendar_event(occurrence: Occurrence, zone: ZoneInfo, rrule: str | None = None) -> CalendarEvent:
+def to_calendar_event(occurrence: Occurrence, zone: dt.tzinfo, rrule: str | None = None) -> CalendarEvent:
     """One date of an event as Home Assistant shows it.
 
     FamilyOS ends an all-day event on its last day; Home Assistant ends it the day after.

@@ -4,7 +4,6 @@ import asyncio
 import datetime as dt
 from collections.abc import Awaitable
 from dataclasses import dataclass, field
-from zoneinfo import ZoneInfo
 
 from familyos import (
     Applied,
@@ -88,7 +87,7 @@ class FamilyData:
     """What the integration knows about the family right now."""
 
     discovery: Discovery
-    time_zone: ZoneInfo
+    time_zone: dt.tzinfo
     today: dt.date
     features: frozenset[str]
     occurrences: list[Occurrence] = field(default_factory=list)
@@ -145,7 +144,9 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
 
     async def _refresh(self) -> FamilyData:
         discovery = await self.client.discover()
-        zone = ZoneInfo(discovery.time_zone)
+        # Loading a zone reads the tz database from disk the first time a name is seen; Home Assistant does that in
+        # the executor and caches it. An unknown name falls back to Home Assistant's own zone.
+        zone = await dt_util.async_get_time_zone(discovery.time_zone) or dt_util.get_default_time_zone()
         today = dt.datetime.now(zone).date()
         features = frozenset(
             feature
@@ -262,9 +263,9 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
         return self.last_update_success and self.data is not None and feature in self.data.features
 
     @property
-    def time_zone(self) -> ZoneInfo:
+    def time_zone(self) -> dt.tzinfo:
         """The family's time zone (until the first refresh, the server's)."""
-        return self.data.time_zone if self.data else ZoneInfo(str(dt_util.get_default_time_zone()))
+        return self.data.time_zone if self.data else dt_util.get_default_time_zone()
 
     async def async_rrule(self, event_id: str) -> str | None:
         """The repeat rule of an event, kept until the event changes (Home Assistant needs it to treat an

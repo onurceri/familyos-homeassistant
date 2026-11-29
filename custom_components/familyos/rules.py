@@ -1,7 +1,6 @@
 """Reading and writing repeat rules (RFC 5545 text) the way FamilyOS repeats things."""
 
 import datetime as dt
-from zoneinfo import ZoneInfo
 
 from familyos import Occurrence, Recurrence
 
@@ -68,7 +67,7 @@ def rrule_from_recurrence(recurrence: Recurrence) -> str:
     return ";".join(parts)
 
 
-def instance_id(occurrence: Occurrence, zone: ZoneInfo) -> str:
+def instance_id(occurrence: Occurrence, zone: dt.tzinfo) -> str:
     """The name of a date within its series: the moment (or day) it was first due.
 
     A date moved out of a series reports its new moment as ``recurrence_id``; the one it was due is its
