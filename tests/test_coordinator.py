@@ -12,6 +12,7 @@ from familyos import (
     ForbiddenError,
     NotFoundError,
     RateLimited,
+    TimeoutError,
 )
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
@@ -142,6 +143,30 @@ async def test_unreachable_makes_entities_unavailable(
     assert not entry.runtime_data.last_update_success
     assert hass.states.get("calendar.familyos_calendar").state == "unavailable"
     assert entry.state is ConfigEntryState.LOADED
+
+
+@pytest.mark.parametrize(
+    ("error", "message"),
+    [
+        (ConnectionError("Cannot reach FamilyOS: ClientConnectorError"), "Cannot reach FamilyOS: ClientConnectorError"),
+        (TimeoutError("FamilyOS did not answer in time"), "FamilyOS did not answer in time"),
+        (FamilyOSError("FamilyOS answered with nothing", status=500), "FamilyOS answered with nothing"),
+        (FamilyOSError("Something broke", status=500), "FamilyOS answered with an error: Something broke"),
+    ],
+)
+async def test_the_failure_message_names_the_cause_once(
+    hass: HomeAssistant,
+    freezer: FrozenDateTimeFactory,
+    entry: MockConfigEntry,
+    client: MagicMock,
+    error: Exception,
+    message: str,
+) -> None:
+    client.discover = AsyncMock(side_effect=error)
+    await _poll(hass, freezer, entry)
+    failure = entry.runtime_data.last_exception
+    assert isinstance(failure, UpdateFailed)
+    assert str(failure) == message
 
 
 async def test_key_refused_starts_reauth(

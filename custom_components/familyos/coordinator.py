@@ -76,6 +76,13 @@ def _is_paused(err: AuthenticationError) -> bool:
     return getattr(err, "reason", None) == "paused"
 
 
+def _said(prefix: str, err: Exception) -> str:
+    """The client's error texts already name FamilyOS ("Cannot reach FamilyOS: ..."); add the prefix only to a text
+    that does not (an error message from the server)."""
+    text = str(err)
+    return text if text.startswith(("FamilyOS", "Cannot reach FamilyOS")) else f"{prefix}: {text}"
+
+
 @dataclass
 class FamilyData:
     """What the integration knows about the family right now."""
@@ -128,9 +135,9 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
         except RateLimited as err:
             raise UpdateFailed("FamilyOS asked us to slow down", retry_after=err.retry_after) from err
         except (FamilyOSConnectionError, FamilyOSTimeoutError) as err:
-            raise UpdateFailed(f"Cannot reach FamilyOS: {err}") from err
+            raise UpdateFailed(_said("Cannot reach FamilyOS", err)) from err
         except FamilyOSError as err:
-            raise UpdateFailed(f"FamilyOS answered with an error: {err}") from err
+            raise UpdateFailed(_said("FamilyOS answered with an error", err)) from err
         if self._paused:
             self._paused = False
             LOGGER.info("The app is resumed in FamilyOS")
