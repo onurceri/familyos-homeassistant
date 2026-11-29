@@ -50,7 +50,7 @@ Copy the `custom_components/familyos` folder into your Home Assistant `config/cu
 2. **In Home Assistant**, open **Settings → Devices & services → Add integration**, choose **FamilyOS**, and enter your
    FamilyOS address (for example `http://192.168.1.20:3000` or `https://family.example.com`) and the key.
    Use an IP address or a real host name: `.local` names do not always resolve from Home Assistant's container.
-   When FamilyOS runs as the Home Assistant app, the address is `http://4a24c910-familyos:3000`.
+   When FamilyOS runs as the Home Assistant app, the address is `http://4a24c910-familyos:3000` if its repository was added with the button or the exact URL; otherwise use Home Assistant's IP address with port 3000 (for example `http://192.168.1.20:3000`).
 
 ### Changing the key
 
