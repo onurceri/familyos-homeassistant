@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "Connect FamilyOS",
-        "description": "In FamilyOS, open Settings, You, Connected apps (as an admin) and add an app. Give it a role and choose whether its changes happen at once or wait for approval, then copy the key. It is shown once.",
+        "description": "In FamilyOS, open Settings → You → Connected apps (as an admin) and add an app. Give it a role and choose whether its changes happen at once or wait for approval, then copy the key. It is shown once.",
         "data": {
           "url": "[%key:common::config_flow::data::url%]",
           "api_key": "[%key:common::config_flow::data::api_key%]"
@@ -39,7 +39,7 @@
     "error": {
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]",
-      "unsupported": "This address answers, but it is not a FamilyOS that has the public API (version 0.3 or newer is needed).",
+      "unsupported": "This address answers, but it is not a FamilyOS that has the public API (version 0.4.1 or newer is needed).",
       "unknown": "[%key:common::config_flow::error::unknown%]"
     },
     "abort": {
@@ -65,7 +65,7 @@
       }
     },
     "error": {
-      "act_for_refused": "FamilyOS refused this person. The app must be allowed to act for them (Settings, You, Connected apps).",
+      "act_for_refused": "FamilyOS refused this person. The app must be allowed to act for them (Settings → You → Connected apps).",
       "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
       "invalid_auth": "[%key:common::config_flow::error::invalid_auth%]"
     }

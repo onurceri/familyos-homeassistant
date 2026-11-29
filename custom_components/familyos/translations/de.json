@@ -1,0 +1,234 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "FamilyOS verbinden",
+        "description": "Öffne in FamilyOS (als Admin) Einstellungen → Du → Verbundene Apps und füge eine App hinzu. Gib ihr eine Rolle, wähle, ob ihre Änderungen sofort gelten oder auf Freigabe warten, und kopiere den Schlüssel. Er wird nur einmal angezeigt.",
+        "data": {
+          "url": "URL",
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "url": "Die Adresse deines FamilyOS, zum Beispiel {local_example} oder {remote_example}.",
+          "api_key": "Der App-Schlüssel aus FamilyOS. Er beginnt mit famos_."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Erneut bei FamilyOS anmelden",
+        "description": "FamilyOS akzeptiert den Schlüssel für {url} nicht mehr. Füge der App in FamilyOS einen neuen Schlüssel hinzu (oder eine neue App) und gib ihn hier ein.",
+        "data": {
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "api_key": "Der neue App-Schlüssel aus FamilyOS."
+        }
+      },
+      "reconfigure": {
+        "title": "FamilyOS-Schlüssel ändern",
+        "description": "Gib die Adresse dieses FamilyOS und einen neuen Schlüssel für die App ein (füge den Schlüssel zuerst in FamilyOS hinzu, widerrufe danach den alten). Aktuell verbunden mit {url}.",
+        "data": {
+          "url": "URL",
+          "api_key": "API-Schlüssel"
+        },
+        "data_description": {
+          "url": "Die Adresse deines FamilyOS, zum Beispiel {local_example} oder {remote_example}.",
+          "api_key": "Der neue App-Schlüssel aus FamilyOS."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Ungültige Authentifizierung",
+      "unsupported": "Diese Adresse antwortet, ist aber kein FamilyOS mit der öffentlichen API (ab Version 0.4.1 erforderlich).",
+      "unknown": "Unerwarteter Fehler"
+    },
+    "abort": {
+      "already_configured": "Gerät ist bereits konfiguriert",
+      "reauth_successful": "Erneute Authentifizierung war erfolgreich",
+      "wrong_family": "Dieser Schlüssel gehört zu einem anderen FamilyOS (andere Adresse). Um es zu verbinden, füge es als neue Integration hinzu.",
+      "reconfigure_successful": "Neukonfiguration war erfolgreich"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "FamilyOS-Optionen",
+        "description": "Handeln für: die ID eines Familienmitglieds (sie beginnt mit member_), für das diese App handeln darf. Wenn du sie setzt, wird jede Änderung als diese Person gemacht, und es gilt, was die Person und die Rolle der App beide erlauben; Änderungen einer beaufsichtigten Person warten auf Freigabe. Bleibt das Feld leer, gilt die eigene Rolle der App.",
+        "data": {
+          "scan_interval": "Wie oft FamilyOS gefragt wird (Sekunden)",
+          "act_for": "Handeln für (Mitglieds-ID)"
+        },
+        "data_description": {
+          "scan_interval": "Änderungen in FamilyOS erscheinen innerhalb dieser Zeit in Home Assistant. Das Nachfragen ist günstig: FamilyOS antwortet nur mit dem, was sich geändert hat.",
+          "act_for": "Die Mitglieds-ID wird in FamilyOS dort angezeigt, wo die Liste „Darf handeln für“ der App bearbeitet wird."
+        }
+      }
+    },
+    "error": {
+      "act_for_refused": "FamilyOS hat diese Person abgelehnt. Die App muss für sie handeln dürfen (Einstellungen → Du → Verbundene Apps).",
+      "cannot_connect": "Verbindung fehlgeschlagen",
+      "invalid_auth": "Ungültige Authentifizierung"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "family": {
+        "name": "Kalender"
+      }
+    },
+    "todo": {
+      "tasks": {
+        "name": "Aufgaben"
+      },
+      "shopping": {
+        "name": "Einkauf: {list}"
+      }
+    },
+    "sensor": {
+      "chores_due_today": {
+        "name": "Haushaltsaufgaben heute fällig",
+        "unit_of_measurement": "Haushaltsaufgaben"
+      },
+      "chores_overdue": {
+        "name": "Haushaltsaufgaben überfällig",
+        "unit_of_measurement": "Haushaltsaufgaben"
+      },
+      "waiting_for_approval": {
+        "name": "Wartet auf Freigabe",
+        "unit_of_measurement": "Vorschläge"
+      }
+    }
+  },
+  "exceptions": {
+    "waiting_for_approval": {
+      "message": "Wartet in FamilyOS auf Freigabe: {subject}"
+    },
+    "auth_failed": {
+      "message": "FamilyOS akzeptiert den Schlüssel nicht mehr. Gib in den Integrationseinstellungen einen neuen ein."
+    },
+    "forbidden": {
+      "message": "FamilyOS erlaubt das nicht: {message}"
+    },
+    "request_failed": {
+      "message": "FamilyOS konnte das nicht ausführen: {message}"
+    },
+    "unreachable": {
+      "message": "FamilyOS ist nicht erreichbar: {message}"
+    },
+    "no_such_chore": {
+      "message": "Keine Haushaltsaufgabe passt zu „{chore}“."
+    },
+    "chore_not_due": {
+      "message": "„{chore}“ hat kein Fälligkeitsdatum, das erledigt werden könnte."
+    },
+    "chore_needs_person": {
+      "message": "Eine App ist niemand. Gib an, wer die Haushaltsaufgabe erledigt hat (done_by), oder setze „Handeln für“ in den Integrationsoptionen."
+    },
+    "no_such_entry": {
+      "message": "Es gibt keine FamilyOS-Verbindung, die verwendet werden kann. Füge zuerst die Integration hinzu."
+    },
+    "several_entries": {
+      "message": "Mehr als ein FamilyOS ist verbunden. Wähle mit config_entry_id, welches verwendet wird."
+    },
+    "repeat_unsupported": {
+      "message": "Diese Wiederholungsregel kann hier nicht verwendet werden. FamilyOS wiederholt täglich, wöchentlich (an gewählten Tagen) oder monatlich, mit Intervall und Enddatum."
+    },
+    "repeat_change_unsupported": {
+      "message": "Die Wiederholung eines Termins kann von Home Assistant aus nicht geändert werden. Ändere sie in FamilyOS."
+    },
+    "following_unsupported": {
+      "message": "„Dieser und die folgenden“ kann von Home Assistant aus nicht geändert oder gelöscht werden. Wähle nur diesen Termin oder alle Termine."
+    },
+    "feature_unavailable": {
+      "message": "FamilyOS bietet das der App nicht an: Es ist ausgeschaltet oder die Rolle der App darf es nicht nutzen."
+    },
+    "nothing_to_change": {
+      "message": "Sag, was geändert werden soll: text, paper oder ends_on."
+    },
+    "paused": {
+      "message": "Diese App ist in FamilyOS pausiert. Ihre Änderungen funktionieren wieder, sobald sie dort fortgesetzt wird; in Home Assistant ist nichts zu tun."
+    }
+  },
+  "services": {
+    "post_note": {
+      "name": "Notiz an die Pinnwand hängen",
+      "description": "Hängt eine Notiz an die Familien-Pinnwand in FamilyOS.",
+      "fields": {
+        "text": {
+          "name": "Text",
+          "description": "Was die Notiz sagt."
+        },
+        "pinned": {
+          "name": "Angeheftet",
+          "description": "Die Notiz oben an der Pinnwand halten."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
+        }
+      }
+    },
+    "complete_chore": {
+      "name": "Haushaltsaufgabe erledigen",
+      "description": "Markiert eine Haushaltsaufgabe in FamilyOS als erledigt.",
+      "fields": {
+        "chore": {
+          "name": "Haushaltsaufgabe",
+          "description": "Der Titel der Haushaltsaufgabe (oder ihre ID)."
+        },
+        "due_date": {
+          "name": "Fälligkeitsdatum",
+          "description": "Das Datum, das du erledigst. Leer lassen für das aktuell fällige Datum."
+        },
+        "done_by": {
+          "name": "Erledigt von",
+          "description": "Die ID des Mitglieds, das sie erledigt hat. Eine App ist niemand, gib also an, wer es war, wenn es darauf ankommt."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
+        }
+      }
+    },
+    "edit_note": {
+      "name": "Notiz an der Pinnwand ändern",
+      "description": "Ändert eine Notiz an der Familien-Pinnwand in FamilyOS. Nur ihr Autor oder wer die Pinnwand verwaltet, darf das.",
+      "fields": {
+        "note": {
+          "name": "Notiz",
+          "description": "Die ID der Notiz. Beim Anheften einer Notiz wird sie zurückgegeben."
+        },
+        "text": {
+          "name": "Text",
+          "description": "Was die Notiz sagen soll."
+        },
+        "paper": {
+          "name": "Papier",
+          "description": "Das Papier, auf dem die Notiz geschrieben ist."
+        },
+        "ends_on": {
+          "name": "Endet am",
+          "description": "Der letzte Tag, an dem die Notiz an der Pinnwand bleibt."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
+        }
+      }
+    },
+    "remove_note": {
+      "name": "Notiz von der Pinnwand entfernen",
+      "description": "Nimmt eine Notiz von der Familien-Pinnwand in FamilyOS. Nur ihr Autor oder wer die Pinnwand verwaltet, darf das.",
+      "fields": {
+        "note": {
+          "name": "Notiz",
+          "description": "Die ID der Notiz. Beim Anheften einer Notiz wird sie zurückgegeben."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,234 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "FamilyOS koppelen",
+        "description": "Open in FamilyOS (als beheerder) Instellingen → Jij → Gekoppelde apps en voeg een app toe. Geef de app een rol, kies of de wijzigingen meteen worden toegepast of op goedkeuring wachten en kopieer de sleutel. Die wordt maar één keer getoond.",
+        "data": {
+          "url": "URL",
+          "api_key": "API-sleutel"
+        },
+        "data_description": {
+          "url": "Het adres van je FamilyOS, bijvoorbeeld {local_example} of {remote_example}.",
+          "api_key": "De app-sleutel uit FamilyOS. Die begint met famos_."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Opnieuw inloggen bij FamilyOS",
+        "description": "FamilyOS accepteert de sleutel voor {url} niet meer. Voeg in FamilyOS een nieuwe sleutel aan de app toe (of een nieuwe app) en vul die hier in.",
+        "data": {
+          "api_key": "API-sleutel"
+        },
+        "data_description": {
+          "api_key": "De nieuwe app-sleutel uit FamilyOS."
+        }
+      },
+      "reconfigure": {
+        "title": "De FamilyOS-sleutel wijzigen",
+        "description": "Vul het adres van deze FamilyOS in en een nieuwe sleutel voor de app (voeg eerst de sleutel toe in FamilyOS en trek daarna de oude in). Nu gekoppeld aan {url}.",
+        "data": {
+          "url": "URL",
+          "api_key": "API-sleutel"
+        },
+        "data_description": {
+          "url": "Het adres van je FamilyOS, bijvoorbeeld {local_example} of {remote_example}.",
+          "api_key": "De nieuwe app-sleutel uit FamilyOS."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Verbinden mislukt",
+      "invalid_auth": "Ongeldige authenticatie",
+      "unsupported": "Dit adres antwoordt, maar is geen FamilyOS met de openbare API (versie 0.4.1 of nieuwer is nodig).",
+      "unknown": "Onverwachte fout"
+    },
+    "abort": {
+      "already_configured": "Apparaat is al geconfigureerd",
+      "reauth_successful": "Opnieuw authenticeren is gelukt",
+      "wrong_family": "Deze sleutel hoort bij een andere FamilyOS (een ander adres). Voeg die toe als nieuwe integratie om hem te koppelen.",
+      "reconfigure_successful": "Opnieuw configureren is gelukt"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "FamilyOS-opties",
+        "description": "Handelen namens: de id van een gezinslid (begint met member_) namens wie deze app mag handelen. Als je dit instelt, wordt elke wijziging als die persoon gedaan en geldt wat zowel die persoon als de rol van de app toestaan; wijzigingen van een persoon onder toezicht wachten op goedkeuring. Laat je het leeg, dan geldt de eigen rol van de app.",
+        "data": {
+          "scan_interval": "Hoe vaak FamilyOS wordt bevraagd (seconden)",
+          "act_for": "Handelen namens (lid-id)"
+        },
+        "data_description": {
+          "scan_interval": "Wijzigingen in FamilyOS verschijnen binnen deze tijd in Home Assistant. Bevragen is goedkoop: FamilyOS antwoordt alleen met wat er veranderd is.",
+          "act_for": "De lid-id staat in FamilyOS bij de lijst \"Mag handelen namens\" van de app."
+        }
+      }
+    },
+    "error": {
+      "act_for_refused": "FamilyOS heeft deze persoon geweigerd. De app moet namens deze persoon mogen handelen (Instellingen → Jij → Gekoppelde apps).",
+      "cannot_connect": "Verbinden mislukt",
+      "invalid_auth": "Ongeldige authenticatie"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "family": {
+        "name": "Agenda"
+      }
+    },
+    "todo": {
+      "tasks": {
+        "name": "Taken"
+      },
+      "shopping": {
+        "name": "Boodschappen: {list}"
+      }
+    },
+    "sensor": {
+      "chores_due_today": {
+        "name": "Klusjes voor vandaag",
+        "unit_of_measurement": "klusjes"
+      },
+      "chores_overdue": {
+        "name": "Klusjes te laat",
+        "unit_of_measurement": "klusjes"
+      },
+      "waiting_for_approval": {
+        "name": "Wacht op goedkeuring",
+        "unit_of_measurement": "voorstellen"
+      }
+    }
+  },
+  "exceptions": {
+    "waiting_for_approval": {
+      "message": "Wacht op goedkeuring in FamilyOS: {subject}"
+    },
+    "auth_failed": {
+      "message": "FamilyOS accepteert de sleutel niet meer. Vul een nieuwe in bij de instellingen van de integratie."
+    },
+    "forbidden": {
+      "message": "FamilyOS staat dit niet toe: {message}"
+    },
+    "request_failed": {
+      "message": "FamilyOS kon dit niet doen: {message}"
+    },
+    "unreachable": {
+      "message": "FamilyOS is niet bereikbaar: {message}"
+    },
+    "no_such_chore": {
+      "message": "Geen klusje komt overeen met \"{chore}\"."
+    },
+    "chore_not_due": {
+      "message": "\"{chore}\" heeft geen einddatum om af te ronden."
+    },
+    "chore_needs_person": {
+      "message": "Een app is niemand, dus geef aan wie het klusje deed (done_by), of stel \"Handelen namens\" in bij de opties van de integratie."
+    },
+    "no_such_entry": {
+      "message": "Er is geen FamilyOS-verbinding om te gebruiken. Voeg eerst de integratie toe."
+    },
+    "several_entries": {
+      "message": "Er is meer dan één FamilyOS gekoppeld. Kies met config_entry_id welke."
+    },
+    "repeat_unsupported": {
+      "message": "Deze herhaalregel kan hier niet worden gebruikt. FamilyOS herhaalt dagelijks, wekelijks (op gekozen dagen) of maandelijks, met een interval en een einddatum."
+    },
+    "repeat_change_unsupported": {
+      "message": "Wijzigen hoe een afspraak zich herhaalt kan niet vanuit Home Assistant. Wijzig dat in FamilyOS."
+    },
+    "following_unsupported": {
+      "message": "\"Deze en volgende\" wijzigen of verwijderen kan niet vanuit Home Assistant. Kies alleen deze afspraak, of alle afspraken."
+    },
+    "feature_unavailable": {
+      "message": "FamilyOS biedt dit niet aan voor de app: het staat uit of de rol van de app mag het niet gebruiken."
+    },
+    "nothing_to_change": {
+      "message": "Zeg wat er moet veranderen: text, paper of ends_on."
+    },
+    "paused": {
+      "message": "Deze app is gepauzeerd in FamilyOS. Haar wijzigingen werken weer nadat ze daar is hervat; in Home Assistant hoeft niets te gebeuren."
+    }
+  },
+  "services": {
+    "post_note": {
+      "name": "Een notitie op het prikbord plaatsen",
+      "description": "Plaatst een notitie op het gezinsprikbord in FamilyOS.",
+      "fields": {
+        "text": {
+          "name": "Tekst",
+          "description": "Wat de notitie zegt."
+        },
+        "pinned": {
+          "name": "Vastgepind",
+          "description": "Houd de notitie bovenaan het prikbord."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welke FamilyOS wordt gebruikt. Alleen nodig als er meer dan één gekoppeld is."
+        }
+      }
+    },
+    "complete_chore": {
+      "name": "Een klusje afronden",
+      "description": "Markeert een klusje als gedaan in FamilyOS.",
+      "fields": {
+        "chore": {
+          "name": "Klusje",
+          "description": "De titel van het klusje (of de id)."
+        },
+        "due_date": {
+          "name": "Einddatum",
+          "description": "De datum die je afrondt. Laat leeg voor de datum waarop het nu moet."
+        },
+        "done_by": {
+          "name": "Gedaan door",
+          "description": "De id van het lid dat het deed. Een app is niemand, dus zeg wie het was als dat ertoe doet."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welke FamilyOS wordt gebruikt. Alleen nodig als er meer dan één gekoppeld is."
+        }
+      }
+    },
+    "edit_note": {
+      "name": "Een notitie op het prikbord wijzigen",
+      "description": "Wijzigt een notitie op het gezinsprikbord in FamilyOS. Alleen de schrijver, of wie het prikbord beheert, mag dat.",
+      "fields": {
+        "note": {
+          "name": "Notitie",
+          "description": "De id van de notitie. Bij het plaatsen van een notitie krijg je die terug."
+        },
+        "text": {
+          "name": "Tekst",
+          "description": "Wat de notitie moet zeggen."
+        },
+        "paper": {
+          "name": "Papier",
+          "description": "Het papier waarop de notitie staat."
+        },
+        "ends_on": {
+          "name": "Eindigt op",
+          "description": "De laatste dag dat de notitie op het prikbord blijft."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welke FamilyOS wordt gebruikt. Alleen nodig als er meer dan één gekoppeld is."
+        }
+      }
+    },
+    "remove_note": {
+      "name": "Een notitie van het prikbord halen",
+      "description": "Haalt een notitie van het gezinsprikbord in FamilyOS. Alleen de schrijver, of wie het prikbord beheert, mag dat.",
+      "fields": {
+        "note": {
+          "name": "Notitie",
+          "description": "De id van de notitie. Bij het plaatsen van een notitie krijg je die terug."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welke FamilyOS wordt gebruikt. Alleen nodig als er meer dan één gekoppeld is."
+        }
+      }
+    }
+  }
+}
