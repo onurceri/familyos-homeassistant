@@ -15,7 +15,13 @@ Home Assistant read and change FamilyOS.
 
 ## Install
 
-### With HACS (custom repository)
+### From the Marketplace (Home Assistant 2026.11 or newer)
+
+1. Open **Settings → Marketplace** and select **Add from link** (upper right).
+2. Enter `onurceri/familyos-homeassistant`; if asked for the type, choose **Integrations**. Select **Add**.
+3. Open **FamilyOS**, download it, and restart Home Assistant if it asks.
+
+### With HACS (Home Assistant 2026.10)
 
 1. In HACS, open the menu (three dots), **Custom repositories**.
 2. Add `https://github.com/onurceri/familyos-homeassistant` with the category **Integration**.
