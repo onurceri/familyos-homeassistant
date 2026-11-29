@@ -4,9 +4,14 @@ A Home Assistant integration for [FamilyOS](https://github.com/onurceri/family-o
 It brings the family's calendar, shopping lists, tasks and chores into Home Assistant, and lets Home Assistant add to
 them. It talks to FamilyOS with an app key through FamilyOS's public API, so it only does what the key's role allows.
 
-- Needs FamilyOS **0.3.1 or newer** (0.3.0 could lose a repeating event's skipped dates when Home Assistant edits it) and Home Assistant **2026.10 or newer**. FamilyOS **0.4 or newer** is needed for: the *Waiting for approval* sensor and the note services `edit_note` and `remove_note` (0.3.x has no API list of suggestions, so the sensor stays unavailable and the services are refused), the sensor following the change log instead of being asked at every poll, a moved date of a repeating event keeping its original start, and an app editing the notes it posted itself.
-- Polls FamilyOS (local polling, every 60 seconds by default). Asking is cheap: FamilyOS says what changed, and the
-  integration reads only that (on FamilyOS 0.3.x also the waiting suggestions at every poll, as a conditional read; from 0.4 the change log reports them too).
+Needs FamilyOS 0.4.1 or newer and Home Assistant 2026.10 or newer. It polls FamilyOS (local polling, every 60 seconds by
+default); FamilyOS says what changed, so asking is cheap.
+
+You need a running FamilyOS first: see [FamilyOS](https://github.com/onurceri/family-os) and its guides
+[Home Assistant](https://github.com/onurceri/family-os/blob/main/docs/guide/home-assistant.md) and
+[Connected apps](https://github.com/onurceri/family-os/blob/main/docs/guide/connected-apps.md). This integration is the
+other direction from FamilyOS's own Home Assistant extension: that one lets FamilyOS read Home Assistant, this one lets
+Home Assistant read and change FamilyOS.
 
 ## Install
 
@@ -22,29 +27,27 @@ Copy the `custom_components/familyos` folder into your Home Assistant `config/cu
 
 ## Set up
 
-1. **In FamilyOS**, as an admin, open **Settings, You, Connected apps** and press **Add an app**.
+1. **In FamilyOS**, as an admin, open **Settings → You → Connected apps** and press **Add an app**.
    - **Name**: "Home Assistant".
-   - **Role**: what Home Assistant may do. A **Guest** app can only look (the entities show, but changes are
-     refused). A **Member** app can change what a member can. Pick a role of your own to allow less.
-   - **What happens to its changes**:
-     - *Changes apply*: what the role allows happens at once. Choose this for a Home Assistant you trust.
-     - *Changes wait for approval*: every change becomes a suggestion that a person approves in FamilyOS first. Choose
-       this if an AI sits behind Home Assistant (a voice assistant, say).
+   - **Role**: what Home Assistant may do. A **Guest** app can only look (changes are refused). A **Member** app can
+     change what a member can. Pick a role of your own to allow less.
+   - **What happens to its changes**: *Changes apply* (what the role allows happens at once; for a Home Assistant you
+     trust) or *Changes wait for approval* (every change becomes a suggestion a person approves in FamilyOS; for when an
+     AI sits behind Home Assistant, a voice assistant, say).
    - **May act for**: leave empty unless you want to use *Act for* below.
+   - **Key lasts**: how long the key is valid.
    - Copy the key when it appears. It is shown once.
-2. **In Home Assistant**, open **Settings, Devices & services, Add integration**, choose **FamilyOS**, and enter your
+2. **In Home Assistant**, open **Settings → Devices & services → Add integration**, choose **FamilyOS**, and enter your
    FamilyOS address (for example `http://192.168.1.20:3000` or `https://family.example.com`) and the key.
    Use an IP address or a real host name: `.local` names do not always resolve from Home Assistant's container.
 
-To change the key (a rotation, or a key you think leaked): in FamilyOS add a new key to the app, then in Home Assistant
-open **Settings, Devices & services, FamilyOS**, the **⋯** menu, **Reconfigure**, and enter the new key. The old key can
-be revoked after that, and nothing goes unavailable in between. The key must be for the same FamilyOS (the same
-address); a key for another one is refused.
+### Changing the key
 
-If FamilyOS refuses the key (revoked or expired), Home Assistant asks for a new one: **Repair** on the integration, then
-enter the new key. If the app is only paused in FamilyOS, Home Assistant does not ask for a key: the entities show as
-unavailable (one warning in the log) and come back by themselves after the app is resumed. This needs FamilyOS 0.4.1 or
-newer; an older one does not say that the app is paused, so Home Assistant asks for a key there.
+- Rotation or a leaked key: add a new key to the app in FamilyOS, then in Home Assistant open **Settings → Devices &
+  services → FamilyOS**, the **⋯** menu, **Reconfigure**, and enter it; then revoke the old key. A key for another
+  FamilyOS (another address) is refused.
+- If FamilyOS refuses the key (revoked or expired), Home Assistant asks for a new one (**Repair** on the integration).
+- If the app is only paused in FamilyOS, there is no prompt: the entities show as unavailable and return after it is resumed.
 
 ## What you get
 
@@ -60,26 +63,23 @@ One device, **FamilyOS**, with:
 | `sensor.familyos_waiting_for_approval` | How many suggestions wait for a person to approve them in FamilyOS (the app's own, or those of the person it acts for). What each is about is in the `suggestions` attribute. Unavailable when the app's role may not propose. |
 
 An entity becomes **unavailable** (not an error) when FamilyOS cannot be reached, when its feature is switched off in
-FamilyOS (**Settings, Features**), or when the app's role may not use it.
+FamilyOS (**Settings → Family → Extensions**), or when the app's role may not use it.
 
 ### Services
 
-- `familyos.post_note`: puts a note on the family board. Fields: `text`, `pinned`.
-- `familyos.complete_chore`: marks a chore done. Fields: `chore` (its title or id), `due_date` (default: the date it
-  is due), `done_by` (the id of the member who did it).
+| Service | Fields | What it does |
+|---|---|---|
+| `familyos.post_note` | `text`, `pinned` | Puts a note on the family board. |
+| `familyos.edit_note` | `note` (the id `post_note` answers with), and any of `text`, `paper`, `ends_on` | Changes a note. The app owns the notes it posts and can change them itself; for others, only the author or someone who manages the board may. |
+| `familyos.remove_note` | `note` | Takes a note off the board. Same rule. |
+| `familyos.complete_chore` | `chore` (title or id), `due_date` (default: the date it is due), `done_by` (member id) | Marks a chore done. An app is nobody, so give `done_by` or set *Act for* below. |
 
-- `familyos.edit_note`: changes a note on the board. Fields: `note` (its id, which `post_note` answers with), and any of
-  `text`, `paper`, `ends_on`. Only the note's author, or someone who manages the board, may. On FamilyOS 0.4 or newer an app owns the notes it posts and can change them itself; on 0.3.x an app is nobody, so use *Act for* (below) and the notes it posts are that person's to change.
-- `familyos.remove_note`: takes a note off the board. Fields: `note`. Same rule.
-
-All can say which FamilyOS to use with `config_entry_id` when you have more than one, and all return
-`{status: applied | drafted, ...}` when called with a response.
-
-An app is nobody, so FamilyOS needs to know whose chore it was: give `done_by`, or set **Act for** (below).
+All take `config_entry_id` when you have more than one FamilyOS, and return `{status: applied | drafted, ...}` when
+called with a response.
 
 ### Options
 
-**Settings, Devices & services, FamilyOS, Configure**:
+**Settings → Devices & services → FamilyOS → Configure**:
 
 - **How often to ask FamilyOS**: 15 to 3600 seconds, 60 by default.
 - **Act for**: the id of a family member this app may act for (it starts with `member_`; the app's *May act for* list
@@ -90,30 +90,35 @@ An app is nobody, so FamilyOS needs to know whose chore it was: give `done_by`, 
 
 ## When a change waits for approval
 
-If the app is in *Changes wait for approval* mode, or acts for a supervised person, FamilyOS does not make the change.
-It becomes a suggestion for a person to approve. Home Assistant then:
-
-- shows a persistent notification, **"Waiting for approval in FamilyOS: Milk"**, and writes the same to the log;
-- **keeps the item as it was**: an item you tried to add does not appear, one you ticked off stays open, until a
-  person approves the suggestion in FamilyOS and the next poll brings the result.
+In *Changes wait for approval* mode, or when acting for a supervised person, a change becomes a suggestion. Home Assistant
+shows a notification, **"Waiting for approval in FamilyOS: Milk"**, and keeps the item as it was until a person approves
+it in FamilyOS and the next poll brings the result.
 
 ## Limits
 
 - Changing **how an event repeats**, and changing or deleting **"this and following"** events, are refused from Home
   Assistant with a message. Change those in FamilyOS. Adding a repeating event (daily, weekly on chosen days, monthly,
   with an interval and an end date) works; other rules (`COUNT`, yearly, ...) are refused.
-- A date of a repeating event that was moved in FamilyOS is an event of its own there. Home Assistant shows it as that
-  series' instance (same `uid`, `recurrence_id` the moment it was first due), and changing or deleting it changes or
-  deletes that moved event in FamilyOS. Only dates in the window the integration reads (about 60 days ahead) are known
-  as moved.
+- A date of a repeating event moved in FamilyOS is an event of its own there; Home Assistant shows it as that series'
+  instance (same `uid`), and only dates within the window it reads (about 60 days ahead) are known as moved.
 - Shopping quantities and categories are not shown or set; an item is its title.
 
 ## Privacy and safety
 
-The key is kept in Home Assistant's config entry (in `.storage` and in Home Assistant backups). Keep it as you keep
-any token. A leaked key can do no more than the app's role allows, and never anything only people do (approving
-suggestions, managing people, keys or devices); revoke it in FamilyOS at once. Home Assistant never sends data
-anywhere except to the FamilyOS address you gave.
+The key is kept in Home Assistant's config entry (in `.storage` and in backups), so guard it like any token; a leaked key
+can do no more than the app's role allows, and you can revoke it in FamilyOS. Home Assistant sends data only to the
+FamilyOS address you gave.
+
+## Languages and help
+
+Languages: English, German, Spanish, Dutch, Turkish.
+
+Issues: https://github.com/onurceri/familyos-homeassistant/issues; library bugs: the
+[familyos-client](https://github.com/onurceri/familyos-client) repo.
+
+## License
+
+AGPL-3.0-or-later, the same as FamilyOS.
 
 ## Development
 
@@ -126,7 +131,3 @@ pytest tests
 
 The tests mock the client ([familyos-client](https://github.com/onurceri/familyos-client)); nothing needs a running
 FamilyOS.
-
-## License
-
-AGPL-3.0-or-later, the same as FamilyOS.

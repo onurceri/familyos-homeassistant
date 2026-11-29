@@ -1,0 +1,234 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Conectar FamilyOS",
+        "description": "En FamilyOS, abre (como administrador) Ajustes → Tú → Aplicaciones conectadas y añade una app. Dale un rol, elige si sus cambios se aplican al momento o esperan aprobación y copia la clave. Solo se muestra una vez.",
+        "data": {
+          "url": "URL",
+          "api_key": "Clave de API"
+        },
+        "data_description": {
+          "url": "La dirección de tu FamilyOS, por ejemplo {local_example} o {remote_example}.",
+          "api_key": "La clave de la app de FamilyOS. Empieza por famos_."
+        }
+      },
+      "reauth_confirm": {
+        "title": "Inicia sesión de nuevo en FamilyOS",
+        "description": "FamilyOS ya no acepta la clave de {url}. Añade una clave nueva a la app en FamilyOS (o una app nueva) e introdúcela aquí.",
+        "data": {
+          "api_key": "Clave de API"
+        },
+        "data_description": {
+          "api_key": "La nueva clave de la app de FamilyOS."
+        }
+      },
+      "reconfigure": {
+        "title": "Cambiar la clave de FamilyOS",
+        "description": "Introduce la dirección de este FamilyOS y una clave nueva para la app (añade primero la clave en FamilyOS y revoca después la antigua). Conectado ahora a {url}.",
+        "data": {
+          "url": "URL",
+          "api_key": "Clave de API"
+        },
+        "data_description": {
+          "url": "La dirección de tu FamilyOS, por ejemplo {local_example} o {remote_example}.",
+          "api_key": "La nueva clave de la app de FamilyOS."
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "No se pudo conectar",
+      "invalid_auth": "Autenticación no válida",
+      "unsupported": "Esta dirección responde, pero no es un FamilyOS con la API pública (se necesita la versión 0.4.1 o posterior).",
+      "unknown": "Error inesperado"
+    },
+    "abort": {
+      "already_configured": "El dispositivo ya está configurado",
+      "reauth_successful": "La reautenticación se realizó correctamente",
+      "wrong_family": "Esta clave pertenece a otro FamilyOS (otra dirección). Para conectarlo, añádelo como una integración nueva.",
+      "reconfigure_successful": "La reconfiguración se realizó correctamente"
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Opciones de FamilyOS",
+        "description": "Actuar por: el id de un miembro de la familia (empieza por member_) por el que esta app puede actuar. Al indicarlo, cada cambio se hace como esa persona y se aplica lo que permitan tanto ella como el rol de la app; los cambios de una persona supervisada esperan aprobación. Si lo dejas vacío, se aplica el rol propio de la app.",
+        "data": {
+          "scan_interval": "Cada cuánto consultar a FamilyOS (segundos)",
+          "act_for": "Actuar por (id de miembro)"
+        },
+        "data_description": {
+          "scan_interval": "Los cambios hechos en FamilyOS aparecen en Home Assistant dentro de este tiempo. Consultar es barato: FamilyOS solo responde con lo que ha cambiado.",
+          "act_for": "El id del miembro se muestra en FamilyOS donde se edita la lista «Puede actuar por» de la app."
+        }
+      }
+    },
+    "error": {
+      "act_for_refused": "FamilyOS rechazó a esta persona. La app debe tener permiso para actuar por ella (Ajustes → Tú → Aplicaciones conectadas).",
+      "cannot_connect": "No se pudo conectar",
+      "invalid_auth": "Autenticación no válida"
+    }
+  },
+  "entity": {
+    "calendar": {
+      "family": {
+        "name": "Calendario"
+      }
+    },
+    "todo": {
+      "tasks": {
+        "name": "Tareas"
+      },
+      "shopping": {
+        "name": "Compras: {list}"
+      }
+    },
+    "sensor": {
+      "chores_due_today": {
+        "name": "Quehaceres para hoy",
+        "unit_of_measurement": "quehaceres"
+      },
+      "chores_overdue": {
+        "name": "Quehaceres atrasados",
+        "unit_of_measurement": "quehaceres"
+      },
+      "waiting_for_approval": {
+        "name": "Esperando aprobación",
+        "unit_of_measurement": "sugerencias"
+      }
+    }
+  },
+  "exceptions": {
+    "waiting_for_approval": {
+      "message": "Esperando aprobación en FamilyOS: {subject}"
+    },
+    "auth_failed": {
+      "message": "FamilyOS ya no acepta la clave. Introduce una nueva en los ajustes de la integración."
+    },
+    "forbidden": {
+      "message": "FamilyOS no permite esto: {message}"
+    },
+    "request_failed": {
+      "message": "FamilyOS no pudo hacerlo: {message}"
+    },
+    "unreachable": {
+      "message": "No se puede acceder a FamilyOS: {message}"
+    },
+    "no_such_chore": {
+      "message": "Ningún quehacer coincide con «{chore}»."
+    },
+    "chore_not_due": {
+      "message": "«{chore}» no tiene fecha de vencimiento que completar."
+    },
+    "chore_needs_person": {
+      "message": "Una app no es nadie, así que indica quién hizo el quehacer (done_by) o define «Actuar por» en las opciones de la integración."
+    },
+    "no_such_entry": {
+      "message": "No hay ninguna conexión de FamilyOS que usar. Añade primero la integración."
+    },
+    "several_entries": {
+      "message": "Hay más de un FamilyOS conectado. Elige cuál con config_entry_id."
+    },
+    "repeat_unsupported": {
+      "message": "Esta regla de repetición no se puede usar aquí. FamilyOS repite a diario, cada semana (en los días elegidos) o cada mes, con un intervalo y una fecha de fin."
+    },
+    "repeat_change_unsupported": {
+      "message": "Cambiar cómo se repite un evento no es posible desde Home Assistant. Cámbialo en FamilyOS."
+    },
+    "following_unsupported": {
+      "message": "Cambiar o eliminar «este y los siguientes» no es posible desde Home Assistant. Elige solo este evento o todos los eventos."
+    },
+    "feature_unavailable": {
+      "message": "FamilyOS no ofrece esto a la app: está desactivado o el rol de la app no puede usarlo."
+    },
+    "nothing_to_change": {
+      "message": "Indica qué cambiar: text, paper o ends_on."
+    },
+    "paused": {
+      "message": "Esta app está en pausa en FamilyOS. Sus cambios volverán a funcionar cuando se reanude allí; no hay que hacer nada en Home Assistant."
+    }
+  },
+  "services": {
+    "post_note": {
+      "name": "Publicar una nota en el tablón",
+      "description": "Pone una nota en el tablón familiar de FamilyOS.",
+      "fields": {
+        "text": {
+          "name": "Texto",
+          "description": "Lo que dice la nota."
+        },
+        "pinned": {
+          "name": "Fijada",
+          "description": "Mantener la nota arriba del tablón."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Qué FamilyOS usar. Solo hace falta cuando hay más de uno conectado."
+        }
+      }
+    },
+    "complete_chore": {
+      "name": "Completar un quehacer",
+      "description": "Marca un quehacer como hecho en FamilyOS.",
+      "fields": {
+        "chore": {
+          "name": "Quehacer",
+          "description": "El título del quehacer (o su id)."
+        },
+        "due_date": {
+          "name": "Fecha de vencimiento",
+          "description": "La fecha que completas. Déjala vacía para la fecha en que vence ahora."
+        },
+        "done_by": {
+          "name": "Hecho por",
+          "description": "El id del miembro que lo hizo. Una app no es nadie, así que indica quién cuando importe."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Qué FamilyOS usar. Solo hace falta cuando hay más de uno conectado."
+        }
+      }
+    },
+    "edit_note": {
+      "name": "Cambiar una nota del tablón",
+      "description": "Cambia una nota del tablón familiar de FamilyOS. Solo puede hacerlo su autor o quien gestione el tablón.",
+      "fields": {
+        "note": {
+          "name": "Nota",
+          "description": "El id de la nota. Al publicar una nota se devuelve."
+        },
+        "text": {
+          "name": "Texto",
+          "description": "Lo que debe decir la nota."
+        },
+        "paper": {
+          "name": "Papel",
+          "description": "El papel en el que está escrita la nota."
+        },
+        "ends_on": {
+          "name": "Termina el",
+          "description": "El último día que la nota permanece en el tablón."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Qué FamilyOS usar. Solo hace falta cuando hay más de uno conectado."
+        }
+      }
+    },
+    "remove_note": {
+      "name": "Quitar una nota del tablón",
+      "description": "Quita una nota del tablón familiar de FamilyOS. Solo puede hacerlo su autor o quien gestione el tablón.",
+      "fields": {
+        "note": {
+          "name": "Nota",
+          "description": "El id de la nota. Al publicar una nota se devuelve."
+        },
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Qué FamilyOS usar. Solo hace falta cuando hay más de uno conectado."
+        }
+      }
+    }
+  }
+}

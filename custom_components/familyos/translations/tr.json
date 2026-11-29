@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "FamilyOS'a bağlan",
-        "description": "FamilyOS'ta (yönetici olarak) Ayarlar, Sen, Bağlı uygulamalar bölümünü açıp bir uygulama ekleyin. Ona bir rol verin, değişikliklerinin hemen mi yoksa onay beklenerek mi yapılacağını seçin ve anahtarı kopyalayın. Anahtar yalnızca bir kez gösterilir.",
+        "description": "FamilyOS'ta (yönetici olarak) Ayarlar → Sen → Bağlı uygulamalar bölümünü açıp bir uygulama ekleyin. Ona bir rol verin, değişikliklerinin hemen mi yoksa onay beklenerek mi yapılacağını seçin ve anahtarı kopyalayın. Anahtar yalnızca bir kez gösterilir.",
         "data": {
           "url": "URL",
           "api_key": "API anahtarı"
@@ -39,7 +39,7 @@
     "error": {
       "cannot_connect": "Bağlanılamadı",
       "invalid_auth": "Kimlik doğrulaması geçersiz",
-      "unsupported": "Bu adres yanıt veriyor ama herkese açık API'si olan bir FamilyOS değil (0.3 veya daha yeni bir sürüm gerekir).",
+      "unsupported": "Bu adres yanıt veriyor ama herkese açık API'si olan bir FamilyOS değil (0.4.1 veya daha yeni bir sürüm gerekir).",
       "unknown": "Beklenmeyen hata"
     },
     "abort": {
@@ -65,7 +65,7 @@
       }
     },
     "error": {
-      "act_for_refused": "FamilyOS bu kişiyi reddetti. Uygulamanın onun adına davranmasına izin verilmiş olmalı (Ayarlar, Sen, Bağlı uygulamalar).",
+      "act_for_refused": "FamilyOS bu kişiyi reddetti. Uygulamanın onun adına davranmasına izin verilmiş olmalı (Ayarlar → Sen → Bağlı uygulamalar).",
       "cannot_connect": "Bağlanılamadı",
       "invalid_auth": "Kimlik doğrulaması geçersiz"
     }
