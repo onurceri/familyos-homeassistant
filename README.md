@@ -19,19 +19,13 @@ Home Assistant read and change FamilyOS.
 
 ### From the Marketplace (Home Assistant 2026.11 or newer)
 
-The easiest start is this link: [Add the FamilyOS repository to your Home Assistant](https://my.home-assistant.io/redirect/marketplace_repository/?owner=onurceri&repository=familyos-homeassistant&category=integration).
-
-Or add it by hand:
-
-1. Open **Settings → Marketplace** and select **Add from link** (upper right). The Marketplace first asks you to connect a GitHub account (you enter a code on github.com).
-2. Enter `onurceri/familyos-homeassistant`; if asked for the type, choose **Integrations**. Select **Add**.
-3. Open **FamilyOS**, download it, and restart Home Assistant if it asks.
+1. Open **Settings → Marketplace** and search for **FamilyOS**, or use this [link to FamilyOS in your Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=onurceri&repository=familyos-homeassistant&category=integration).
+2. Open **FamilyOS**, download it, and restart Home Assistant if it asks.
 
 ### With HACS (Home Assistant 2026.10)
 
-1. In HACS, open the menu (three dots), **Custom repositories**.
-2. Add `https://github.com/onurceri/familyos-homeassistant` with the category **Integration**.
-3. Find **FamilyOS** in HACS, download it and restart Home Assistant.
+1. In HACS, search for **FamilyOS**.
+2. Download it and restart Home Assistant.
 
 ### By hand
 
