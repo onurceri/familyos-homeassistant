@@ -3,7 +3,7 @@
 import datetime as dt
 from typing import Any
 
-from familyos import Occurrence
+from familyos import FamilyOSError, Occurrence
 from homeassistant.components.calendar import CalendarEntity, CalendarEntityFeature, CalendarEvent
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ServiceValidationError
@@ -15,7 +15,7 @@ from .coordinator import FamilyOSConfigEntry, FamilyOSCoordinator
 from .entity import FamilyOSEntity
 from .rules import instance_id, recurrence_from_rrule, same_repeat
 
-PARALLEL_UPDATES = 0
+PARALLEL_UPDATES = 1
 
 _THIS_AND_FUTURE = "THIS_AND_FUTURE"
 
@@ -90,15 +90,18 @@ class FamilyCalendar(FamilyOSEntity, CalendarEntity):
         first = start_date.astimezone(zone).date()
         last = (end_date.astimezone(zone) - dt.timedelta(microseconds=1)).date()
         events: list[CalendarEvent] = []
-        async for occurrence in self.coordinator.client.iter_occurrences(first, max(first, last), limit=500):
-            rrule = None
-            if occurrence.series_id:
-                rrule = await self.coordinator.async_rrule(occurrence.series_id)
-            elif occurrence.recurring:
-                rrule = await self.coordinator.async_rrule(occurrence.event_id)
-            event = to_calendar_event(occurrence, zone, rrule)
-            if event.end_datetime_local > start_date and event.start_datetime_local < end_date:
-                events.append(event)
+        try:
+            async for occurrence in self.coordinator.client.iter_occurrences(first, max(first, last), limit=500):
+                rrule = None
+                if occurrence.series_id:
+                    rrule = await self.coordinator.async_rrule(occurrence.series_id)
+                elif occurrence.recurring:
+                    rrule = await self.coordinator.async_rrule(occurrence.event_id)
+                event = to_calendar_event(occurrence, zone, rrule)
+                if event.end_datetime_local > start_date and event.start_datetime_local < end_date:
+                    events.append(event)
+        except FamilyOSError as err:
+            raise self.coordinator.translated_error(err) from err
         return events
 
     # --- writing ------------------------------------------------------------------------------------------
@@ -165,7 +168,10 @@ class FamilyCalendar(FamilyOSEntity, CalendarEntity):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="following_unsupported")
         uid, recurrence_id = self._moved(uid, recurrence_id)
         client = self.coordinator.client
-        current = await client.get_event(uid)
+        try:
+            current = await client.get_event(uid)
+        except FamilyOSError as err:
+            raise self.coordinator.translated_error(err) from err
         if event.get("rrule") and not same_repeat(event["rrule"], current.recurrence):
             raise ServiceValidationError(translation_domain=DOMAIN, translation_key="repeat_change_unsupported")
         changes: dict[str, Any] = {}

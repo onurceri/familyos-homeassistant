@@ -1,11 +1,12 @@
 """The calendar entity: reading, adding, changing and deleting events (and one date of a series)."""
 
 import datetime as dt
+from collections.abc import AsyncIterator
 from typing import Any, cast
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
-from familyos import ForbiddenError, Recurrence
+from familyos import ConnectionError, ForbiddenError, Recurrence
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from pytest_homeassistant_custom_component.common import MockConfigEntry
@@ -302,6 +303,33 @@ async def test_write_errors_are_told(hass: HomeAssistant, entry: MockConfigEntry
             },
             blocking=True,
         )
+
+
+async def test_reading_events_tells_a_failure(
+    hass: HomeAssistant, hass_client: ClientSessionGenerator, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    async def failing(*args: object, **kwargs: object) -> AsyncIterator[object]:
+        raise ConnectionError("down")
+        yield
+
+    client.iter_occurrences = failing
+    http = await hass_client()
+    response = await http.get(f"/api/calendars/{CALENDAR}?start=2026-10-20T00:00:00Z&end=2026-10-30T00:00:00Z")
+    assert response.status == 500
+    assert "FamilyOS cannot be reached" in await response.text()
+
+
+async def test_changing_an_event_tells_a_failure_to_read_it(
+    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock, hass_ws_client: WebSocketGenerator
+) -> None:
+    client.get_event = AsyncMock(side_effect=ForbiddenError("no", status=403, reason="capability"))
+    ws = await hass_ws_client(hass)
+    result = await _update(
+        ws, "cal_event_1", {"summary": "x", "dtstart": "2026-10-22 07:00:00", "dtend": "2026-10-22 08:00:00"}
+    )
+    assert not result["success"]
+    assert "does not allow" in result["error"]["message"]
+    client.patch_event.assert_not_awaited()
 
 
 # 17:00 on the 21st in Amsterdam, in epoch milliseconds: when the moved date was first due.
