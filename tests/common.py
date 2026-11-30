@@ -27,6 +27,7 @@ from custom_components.familyos.const import DOMAIN
 
 URL = "http://famos.test:3000"
 KEY = "famos_test_key"
+INSTANCE = "inst_0192"
 ZONE = "Europe/Amsterdam"
 NOW = dt.datetime(2026, 10, 20, 8, 0, tzinfo=dt.UTC)  # 10:00 in Amsterdam
 GROCERIES = "shop_list_1"
@@ -52,15 +53,23 @@ OPERATIONS_04 = [*ALL_OPERATIONS, "core.listDrafts"]
 
 
 def discovery(
-    *, off: tuple[str, ...] = (), operations: Iterable[str] = ALL_OPERATIONS, time_zone: str = ZONE
+    *,
+    off: tuple[str, ...] = (),
+    operations: Iterable[str] = ALL_OPERATIONS,
+    time_zone: str = ZONE,
+    instance_id: str | None = INSTANCE,
+    acts_for: tuple[tuple[str, str], ...] = (),
 ) -> Discovery:
-    """What FamilyOS says about itself; ``off`` switches extensions off."""
+    """What FamilyOS says about itself; ``off`` switches extensions off. ``instance_id`` is None for a FamilyOS
+    before 0.16."""
     ids = ["calendar", "lists", "chores", "board"]
     return Discovery.from_dict(
         {
             "api": "v1",
             "familyOS": "0.3.0",
             "timeZone": time_zone,
+            "instanceId": instance_id,
+            "actsFor": [{"memberId": member, "name": name} for member, name in acts_for],
             "language": "en",
             "caller": {"app": {"id": "app_1", "name": "Home Assistant", "mode": "apply"}, "memberId": None},
             "extensions": [{"id": i, "version": "0.3.0", "enabled": i not in off} for i in ids],
@@ -338,11 +347,12 @@ def fake_client() -> MagicMock:
     return client
 
 
-def make_entry(**options: Any) -> MockConfigEntry:
+def make_entry(*, unique_id: str | None = INSTANCE, **options: Any) -> MockConfigEntry:
     return MockConfigEntry(
         domain=DOMAIN,
         title="FamilyOS (famos.test:3000)",
-        unique_id=URL,
+        unique_id=unique_id,
         data={"url": URL, "api_key": KEY},
         options=options,
+        minor_version=2,
     )
