@@ -24,8 +24,8 @@
         }
       },
       "reconfigure": {
-        "title": "FamilyOS anahtarını değiştir",
-        "description": "Bu FamilyOS'un adresini ve uygulama için yeni bir anahtarı girin (önce FamilyOS'ta yeni anahtarı ekleyin, sonra eskisini iptal edin). Şu an bağlı olunan adres: {url}.",
+        "title": "FamilyOS adresini veya anahtarını değiştir",
+        "description": "Bu FamilyOS'un adresini (FamilyOS taşındıysa değiştirin) ve uygulama için yeni bir anahtarı girin (önce FamilyOS'ta yeni anahtarı ekleyin, sonra eskisini iptal edin). Şu an bağlı olunan adres: {url}.",
         "data": {
           "url": "URL",
           "api_key": "API anahtarı"
@@ -43,9 +43,9 @@
       "unknown": "Beklenmeyen hata"
     },
     "abort": {
-      "already_configured": "Cihaz zaten yapılandırılmış",
+      "already_configured": "Hizmet zaten yapılandırılmış",
       "reauth_successful": "Yeniden kimlik doğrulama başarılı",
-      "wrong_family": "Bu anahtar başka bir FamilyOS'a (başka bir adres) ait. Onu bağlamak için yeni bir entegrasyon olarak ekleyin.",
+      "wrong_family": "Bu anahtar başka bir FamilyOS'a ait. Onu bağlamak için yeni bir entegrasyon olarak ekleyin.",
       "reconfigure_successful": "Yeniden yapılandırma başarılı oldu"
     }
   },
@@ -53,21 +53,20 @@
     "step": {
       "init": {
         "title": "FamilyOS seçenekleri",
-        "description": "Adına davran: uygulamanın adına davranabileceği bir aile üyesinin kimliği (member_ ile başlar). Ayarlarsanız her değişiklik o kişi olarak yapılır; hem onun hem de uygulamanın rolünün izin verdiği geçerli olur, gözetimli bir kişinin değişiklikleri onay bekler. Boş bırakırsanız uygulamanın kendi rolü geçerlidir.",
+        "description": "Adına davran: uygulamanın adına davranabileceği bir aile üyesi. Birini seçerseniz her değişiklik o kişi olarak yapılır; hem onun hem de uygulamanın rolünün izin verdiği geçerli olur, gözetimli bir kişinin değişiklikleri onay bekler. Boş bırakırsanız uygulamanın kendi rolü geçerlidir.",
         "data": {
-          "scan_interval": "FamilyOS'a ne sıklıkla sorulsun (saniye)",
-          "act_for": "Adına davran (üye kimliği)"
+          "act_for": "Adına davran"
         },
         "data_description": {
-          "scan_interval": "FamilyOS'ta yapılan değişiklikler bu süre içinde Home Assistant'ta görünür. Sormak ucuzdur: FamilyOS yalnızca değişenleri yanıtlar.",
-          "act_for": "Üye kimliği, FamilyOS'ta uygulamanın \"Adına davranabileceği kişiler\" listesinin düzenlendiği yerde görünür."
+          "act_for": "Listeden bir üye seçin. 0.4'ten eski bir FamilyOS'ta üye kimliğini yazın (member_ ile başlar); FamilyOS'ta uygulamanın \"Adına davranabileceği kişiler\" listesinin düzenlendiği yerde görünür."
         }
       }
     },
     "error": {
       "act_for_refused": "FamilyOS bu kişiyi reddetti. Uygulamanın onun adına davranmasına izin verilmiş olmalı (Ayarlar → Sen → Bağlı uygulamalar).",
       "cannot_connect": "Bağlanılamadı",
-      "invalid_auth": "Kimlik doğrulaması geçersiz"
+      "invalid_auth": "Kimlik doğrulaması geçersiz",
+      "unknown": "Beklenmeyen hata"
     }
   },
   "entity": {
@@ -79,9 +78,6 @@
     "todo": {
       "tasks": {
         "name": "Görevler"
-      },
-      "shopping": {
-        "name": "Alışveriş: {list}"
       }
     },
     "sensor": {
@@ -100,9 +96,6 @@
     }
   },
   "exceptions": {
-    "waiting_for_approval": {
-      "message": "FamilyOS'ta onay bekliyor: {subject}"
-    },
     "auth_failed": {
       "message": "FamilyOS artık anahtarı kabul etmiyor. Entegrasyon ayarlarında yeni bir anahtar girin."
     },
@@ -113,7 +106,7 @@
       "message": "FamilyOS bunu yapamadı: {message}"
     },
     "unreachable": {
-      "message": "FamilyOS'a ulaşılamıyor: {message}"
+      "message": "FamilyOS'a ulaşılamıyor."
     },
     "no_such_chore": {
       "message": "\"{chore}\" ile eşleşen bir iş yok."
@@ -123,12 +116,6 @@
     },
     "chore_needs_person": {
       "message": "Bir uygulama kimse değildir; işi kimin yaptığını söyleyin (done_by) veya entegrasyon seçeneklerinde \"Adına davran\" ayarlayın."
-    },
-    "no_such_entry": {
-      "message": "Kullanılacak bir FamilyOS bağlantısı yok. Önce entegrasyonu ekleyin."
-    },
-    "several_entries": {
-      "message": "Birden fazla FamilyOS bağlı. config_entry_id ile hangisi olduğunu seçin."
     },
     "repeat_unsupported": {
       "message": "Bu tekrar kuralı burada kullanılamaz. FamilyOS günlük, haftalık (seçilen günlerde) veya aylık tekrarlar; aralık ve bitiş tarihi verilebilir."
@@ -147,6 +134,18 @@
     },
     "paused": {
       "message": "Bu uygulama FamilyOS'ta duraklatıldı. Orada devam ettirildikten sonra değişiklikleri yeniden çalışır; Home Assistant'ta yapılacak bir şey yok."
+    },
+    "update_paused": {
+      "message": "Bu uygulama FamilyOS'ta duraklatıldı."
+    },
+    "update_rate_limited": {
+      "message": "FamilyOS daha yavaş sorulmasını istedi; daha sonra yeniden denenecek."
+    },
+    "update_unreachable": {
+      "message": "FamilyOS'a ulaşılamıyor."
+    },
+    "update_failed": {
+      "message": "FamilyOS bir hatayla yanıt verdi: {message}"
     }
   },
   "services": {
@@ -154,6 +153,10 @@
       "name": "Panoya not bırak",
       "description": "FamilyOS'ta aile panosuna bir not koyar.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Hangi FamilyOS'un kullanılacağı."
+        },
         "text": {
           "name": "Metin",
           "description": "Notta yazanlar."
@@ -161,10 +164,6 @@
         "pinned": {
           "name": "Sabitle",
           "description": "Notu panonun en üstünde tut."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Hangi FamilyOS kullanılsın. Yalnızca birden fazla bağlıysa gerekir."
         }
       }
     },
@@ -172,6 +171,10 @@
       "name": "İşi tamamla",
       "description": "FamilyOS'ta bir işi yapıldı olarak işaretler.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Hangi FamilyOS'un kullanılacağı."
+        },
         "chore": {
           "name": "İş",
           "description": "İşin başlığı (veya kimliği)."
@@ -183,10 +186,6 @@
         "done_by": {
           "name": "Yapan",
           "description": "İşi yapan üyenin kimliği. Bir uygulama kimse değildir, önemliyse kimin yaptığını söyleyin."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Hangi FamilyOS kullanılsın. Yalnızca birden fazla bağlıysa gerekir."
         }
       }
     },
@@ -194,6 +193,10 @@
       "name": "Panodaki bir notu değiştir",
       "description": "FamilyOS'ta aile panosundaki bir notu değiştirir. Yalnızca notu yazan ya da panoyu yöneten kişi yapabilir.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Hangi FamilyOS'un kullanılacağı."
+        },
         "note": {
           "name": "Not",
           "description": "Notun kimliği. Not bırakıldığında yanıtta gelir."
@@ -209,10 +212,6 @@
         "ends_on": {
           "name": "Bitiş günü",
           "description": "Notun panoda kalacağı son gün."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Hangi FamilyOS kullanılsın. Yalnızca birden fazla bağlıysa gerekir."
         }
       }
     },
@@ -220,15 +219,18 @@
       "name": "Panodan bir not kaldır",
       "description": "FamilyOS'ta aile panosundan bir notu kaldırır. Yalnızca notu yazan ya da panoyu yöneten kişi yapabilir.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Hangi FamilyOS'un kullanılacağı."
+        },
         "note": {
           "name": "Not",
           "description": "Notun kimliği. Not bırakıldığında yanıtta gelir."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Hangi FamilyOS kullanılsın. Yalnızca birden fazla bağlıysa gerekir."
         }
       }
     }
+  },
+  "common": {
+    "waiting_for_approval": "FamilyOS'ta onay bekliyor: {subject}"
   }
 }
