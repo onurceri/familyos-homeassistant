@@ -1,6 +1,7 @@
 """The base of the FamilyOS entities."""
 
-from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.const import CONF_URL
+from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
@@ -23,7 +24,8 @@ class FamilyOSEntity(CoordinatorEntity[FamilyOSCoordinator]):
             manufacturer="FamilyOS",
             model="Family",
             sw_version=coordinator.data.discovery.family_os if coordinator.data else None,
-            configuration_url=str(entry.data["url"]),
+            configuration_url=str(entry.data[CONF_URL]),
+            entry_type=DeviceEntryType.SERVICE,
         )
 
     @property

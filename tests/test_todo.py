@@ -8,11 +8,12 @@ from familyos import ConflictError
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from .common import GROCERIES, drafted, shopping_list, task
+from .common import GROCERIES, drafted, make_entry, shopping_list, task
 
-SHOPPING = "todo.familyos_shopping_groceries"
+SHOPPING = "todo.familyos_groceries"
 TASKS = "todo.familyos_tasks"
 
 
@@ -105,7 +106,7 @@ async def test_a_new_shopping_list_gets_an_entity(
     freezer.tick(dt.timedelta(seconds=60))
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert hass.states.get("todo.familyos_shopping_hardware") is not None
+    assert hass.states.get("todo.familyos_hardware") is not None
 
     client.iter_shopping_lists.items.pop()
     client.changes = AsyncMock(
@@ -114,7 +115,24 @@ async def test_a_new_shopping_list_gets_an_entity(
     freezer.tick(dt.timedelta(seconds=60))
     async_fire_time_changed(hass)
     await hass.async_block_till_done(wait_background_tasks=True)
-    assert hass.states.get("todo.familyos_shopping_hardware").state == "unavailable"
+    # A list gone from FamilyOS is gone here too, registry entry and all.
+    assert hass.states.get("todo.familyos_hardware") is None
+    assert er.async_get(hass).async_get("todo.familyos_hardware") is None
+
+
+async def test_a_renamed_shopping_list_is_renamed_here(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    assert hass.states.get(SHOPPING).attributes["friendly_name"] == "FamilyOS Groceries"
+    client.iter_shopping_lists.items[0] = shopping_list(GROCERIES, "Weekly shop")
+    client.changes = AsyncMock(
+        return_value=MagicMock(changes=[MagicMock(extension="lists", id=GROCERIES)], cursor=2, more=False)
+    )
+    freezer.tick(dt.timedelta(seconds=60))
+    async_fire_time_changed(hass)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    state = hass.states.get(SHOPPING)
+    assert state.attributes["friendly_name"] == "FamilyOS Weekly shop"
 
 
 async def test_tasks_show_due_dates_and_notes(hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock) -> None:
@@ -205,3 +223,22 @@ async def test_completing_a_repeating_task_names_the_date(
         "todo", "update_item", {"entity_id": TASKS, "item": "task_4", "status": "completed"}, blocking=True
     )
     client.complete_task.assert_awaited_once_with("task_4", due_date=dt.date(2026, 10, 21))
+
+
+async def test_a_list_gone_while_home_assistant_was_down_loses_its_entity(
+    hass: HomeAssistant, client: MagicMock
+) -> None:
+    config = make_entry()
+    config.add_to_hass(hass)
+    registry = er.async_get(hass)
+    orphan = registry.async_get_or_create(
+        "todo", "familyos", f"{config.entry_id}_shopping_shop_list_gone", config_entry=config, suggested_object_id="old"
+    )
+    other = registry.async_get_or_create(
+        "todo", "familyos", "someone_else_shopping_shop_list_gone", suggested_object_id="elsewhere"
+    )
+    await hass.config_entries.async_setup(config.entry_id)
+    await hass.async_block_till_done()
+    assert registry.async_get(orphan.entity_id) is None
+    assert registry.async_get(other.entity_id) is not None
+    assert registry.async_get(SHOPPING) is not None

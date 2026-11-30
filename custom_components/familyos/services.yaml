@@ -1,5 +1,10 @@
 post_note:
   fields:
+    config_entry_id:
+      required: true
+      selector:
+        config_entry:
+          integration: familyos
     text:
       required: true
       example: "Back at six"
@@ -10,13 +15,13 @@ post_note:
       required: false
       selector:
         boolean:
+edit_note:
+  fields:
     config_entry_id:
-      required: false
+      required: true
       selector:
         config_entry:
           integration: familyos
-edit_note:
-  fields:
     note:
       required: true
       example: "board_note_0192..."
@@ -37,25 +42,25 @@ edit_note:
       required: false
       selector:
         date:
+remove_note:
+  fields:
     config_entry_id:
-      required: false
+      required: true
       selector:
         config_entry:
           integration: familyos
-remove_note:
-  fields:
     note:
       required: true
       example: "board_note_0192..."
       selector:
         text:
+complete_chore:
+  fields:
     config_entry_id:
-      required: false
+      required: true
       selector:
         config_entry:
           integration: familyos
-complete_chore:
-  fields:
     chore:
       required: true
       example: "Take out the bins"
@@ -70,8 +75,3 @@ complete_chore:
       example: "member_0192..."
       selector:
         text:
-    config_entry_id:
-      required: false
-      selector:
-        config_entry:
-          integration: familyos

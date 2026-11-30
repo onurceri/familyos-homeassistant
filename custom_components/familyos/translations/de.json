@@ -24,8 +24,8 @@
         }
       },
       "reconfigure": {
-        "title": "FamilyOS-Schlüssel ändern",
-        "description": "Gib die Adresse dieses FamilyOS und einen neuen Schlüssel für die App ein (füge den Schlüssel zuerst in FamilyOS hinzu, widerrufe danach den alten). Aktuell verbunden mit {url}.",
+        "title": "FamilyOS-Adresse oder -Schlüssel ändern",
+        "description": "Gib die Adresse dieses FamilyOS (ändere sie, wenn FamilyOS umgezogen ist) und einen neuen Schlüssel für die App ein (füge den Schlüssel zuerst in FamilyOS hinzu, widerrufe danach den alten). Aktuell verbunden mit {url}.",
         "data": {
           "url": "URL",
           "api_key": "API-Schlüssel"
@@ -43,9 +43,9 @@
       "unknown": "Unerwarteter Fehler"
     },
     "abort": {
-      "already_configured": "Gerät ist bereits konfiguriert",
+      "already_configured": "Der Dienst ist bereits konfiguriert",
       "reauth_successful": "Erneute Authentifizierung war erfolgreich",
-      "wrong_family": "Dieser Schlüssel gehört zu einem anderen FamilyOS (andere Adresse). Um es zu verbinden, füge es als neue Integration hinzu.",
+      "wrong_family": "Dieser Schlüssel gehört zu einem anderen FamilyOS. Um es zu verbinden, füge es als neue Integration hinzu.",
       "reconfigure_successful": "Neukonfiguration war erfolgreich"
     }
   },
@@ -53,21 +53,20 @@
     "step": {
       "init": {
         "title": "FamilyOS-Optionen",
-        "description": "Handeln für: die ID eines Familienmitglieds (sie beginnt mit member_), für das diese App handeln darf. Wenn du sie setzt, wird jede Änderung als diese Person gemacht, und es gilt, was die Person und die Rolle der App beide erlauben; Änderungen einer beaufsichtigten Person warten auf Freigabe. Bleibt das Feld leer, gilt die eigene Rolle der App.",
+        "description": "Handeln für: ein Familienmitglied, für das diese App handeln darf. Wenn du eines wählst, wird jede Änderung als diese Person gemacht, und es gilt, was die Person und die Rolle der App beide erlauben; Änderungen einer beaufsichtigten Person warten auf Freigabe. Bleibt das Feld leer, gilt die eigene Rolle der App.",
         "data": {
-          "scan_interval": "Wie oft FamilyOS gefragt wird (Sekunden)",
-          "act_for": "Handeln für (Mitglieds-ID)"
+          "act_for": "Handeln für"
         },
         "data_description": {
-          "scan_interval": "Änderungen in FamilyOS erscheinen innerhalb dieser Zeit in Home Assistant. Das Nachfragen ist günstig: FamilyOS antwortet nur mit dem, was sich geändert hat.",
-          "act_for": "Die Mitglieds-ID wird in FamilyOS dort angezeigt, wo die Liste „Darf handeln für“ der App bearbeitet wird."
+          "act_for": "Wähle ein Mitglied aus der Liste. Bei einem FamilyOS vor 0.4 gib die Mitglieds-ID ein (sie beginnt mit member_); sie wird in FamilyOS dort angezeigt, wo die Liste „Darf handeln für“ der App bearbeitet wird."
         }
       }
     },
     "error": {
       "act_for_refused": "FamilyOS hat diese Person abgelehnt. Die App muss für sie handeln dürfen (Einstellungen → Du → Verbundene Apps).",
       "cannot_connect": "Verbindung fehlgeschlagen",
-      "invalid_auth": "Ungültige Authentifizierung"
+      "invalid_auth": "Ungültige Authentifizierung",
+      "unknown": "Unerwarteter Fehler"
     }
   },
   "entity": {
@@ -79,9 +78,6 @@
     "todo": {
       "tasks": {
         "name": "Aufgaben"
-      },
-      "shopping": {
-        "name": "Einkauf: {list}"
       }
     },
     "sensor": {
@@ -100,9 +96,6 @@
     }
   },
   "exceptions": {
-    "waiting_for_approval": {
-      "message": "Wartet in FamilyOS auf Freigabe: {subject}"
-    },
     "auth_failed": {
       "message": "FamilyOS akzeptiert den Schlüssel nicht mehr. Gib in den Integrationseinstellungen einen neuen ein."
     },
@@ -113,7 +106,7 @@
       "message": "FamilyOS konnte das nicht ausführen: {message}"
     },
     "unreachable": {
-      "message": "FamilyOS ist nicht erreichbar: {message}"
+      "message": "FamilyOS ist nicht erreichbar."
     },
     "no_such_chore": {
       "message": "Keine Haushaltsaufgabe passt zu „{chore}“."
@@ -123,12 +116,6 @@
     },
     "chore_needs_person": {
       "message": "Eine App ist niemand. Gib an, wer die Haushaltsaufgabe erledigt hat (done_by), oder setze „Handeln für“ in den Integrationsoptionen."
-    },
-    "no_such_entry": {
-      "message": "Es gibt keine FamilyOS-Verbindung, die verwendet werden kann. Füge zuerst die Integration hinzu."
-    },
-    "several_entries": {
-      "message": "Mehr als ein FamilyOS ist verbunden. Wähle mit config_entry_id, welches verwendet wird."
     },
     "repeat_unsupported": {
       "message": "Diese Wiederholungsregel kann hier nicht verwendet werden. FamilyOS wiederholt täglich, wöchentlich (an gewählten Tagen) oder monatlich, mit Intervall und Enddatum."
@@ -147,6 +134,18 @@
     },
     "paused": {
       "message": "Diese App ist in FamilyOS pausiert. Ihre Änderungen funktionieren wieder, sobald sie dort fortgesetzt wird; in Home Assistant ist nichts zu tun."
+    },
+    "update_paused": {
+      "message": "Diese App ist in FamilyOS pausiert."
+    },
+    "update_rate_limited": {
+      "message": "FamilyOS hat darum gebeten, langsamer zu fragen; es wird später erneut versucht."
+    },
+    "update_unreachable": {
+      "message": "FamilyOS ist nicht erreichbar."
+    },
+    "update_failed": {
+      "message": "FamilyOS hat mit einem Fehler geantwortet: {message}"
     }
   },
   "services": {
@@ -154,6 +153,10 @@
       "name": "Notiz an die Pinnwand hängen",
       "description": "Hängt eine Notiz an die Familien-Pinnwand in FamilyOS.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird."
+        },
         "text": {
           "name": "Text",
           "description": "Was die Notiz sagt."
@@ -161,10 +164,6 @@
         "pinned": {
           "name": "Angeheftet",
           "description": "Die Notiz oben an der Pinnwand halten."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
         }
       }
     },
@@ -172,6 +171,10 @@
       "name": "Haushaltsaufgabe erledigen",
       "description": "Markiert eine Haushaltsaufgabe in FamilyOS als erledigt.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird."
+        },
         "chore": {
           "name": "Haushaltsaufgabe",
           "description": "Der Titel der Haushaltsaufgabe (oder ihre ID)."
@@ -183,10 +186,6 @@
         "done_by": {
           "name": "Erledigt von",
           "description": "Die ID des Mitglieds, das sie erledigt hat. Eine App ist niemand, gib also an, wer es war, wenn es darauf ankommt."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
         }
       }
     },
@@ -194,6 +193,10 @@
       "name": "Notiz an der Pinnwand ändern",
       "description": "Ändert eine Notiz an der Familien-Pinnwand in FamilyOS. Nur ihr Autor oder wer die Pinnwand verwaltet, darf das.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird."
+        },
         "note": {
           "name": "Notiz",
           "description": "Die ID der Notiz. Beim Anheften einer Notiz wird sie zurückgegeben."
@@ -209,10 +212,6 @@
         "ends_on": {
           "name": "Endet am",
           "description": "Der letzte Tag, an dem die Notiz an der Pinnwand bleibt."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
         }
       }
     },
@@ -220,15 +219,18 @@
       "name": "Notiz von der Pinnwand entfernen",
       "description": "Nimmt eine Notiz von der Familien-Pinnwand in FamilyOS. Nur ihr Autor oder wer die Pinnwand verwaltet, darf das.",
       "fields": {
+        "config_entry_id": {
+          "name": "FamilyOS",
+          "description": "Welches FamilyOS verwendet wird."
+        },
         "note": {
           "name": "Notiz",
           "description": "Die ID der Notiz. Beim Anheften einer Notiz wird sie zurückgegeben."
-        },
-        "config_entry_id": {
-          "name": "FamilyOS",
-          "description": "Welches FamilyOS verwendet wird. Nur nötig, wenn mehr als eines verbunden ist."
         }
       }
     }
+  },
+  "common": {
+    "waiting_for_approval": "Wartet in FamilyOS auf Freigabe: {subject}"
   }
 }

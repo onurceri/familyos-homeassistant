@@ -4,7 +4,6 @@ import asyncio
 import datetime as dt
 from collections.abc import Awaitable
 from dataclasses import dataclass, field
-from zoneinfo import ZoneInfo
 
 from familyos import (
     Applied,
@@ -45,6 +44,7 @@ from .const import (
     FEATURE_SHOPPING,
     FEATURE_TASKS,
     LOGGER,
+    SCAN_INTERVAL,
 )
 from .rules import instance_id, rrule_from_recurrence
 
@@ -76,19 +76,12 @@ def _is_paused(err: AuthenticationError) -> bool:
     return getattr(err, "reason", None) == "paused"
 
 
-def _said(prefix: str, err: Exception) -> str:
-    """The client's error texts already name FamilyOS ("Cannot reach FamilyOS: ..."); add the prefix only to a text
-    that does not (an error message from the server)."""
-    text = str(err)
-    return text if text.startswith(("FamilyOS", "Cannot reach FamilyOS")) else f"{prefix}: {text}"
-
-
 @dataclass
 class FamilyData:
     """What the integration knows about the family right now."""
 
     discovery: Discovery
-    time_zone: ZoneInfo
+    time_zone: dt.tzinfo
     today: dt.date
     features: frozenset[str]
     occurrences: list[Occurrence] = field(default_factory=list)
@@ -109,9 +102,11 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
         hass: HomeAssistant,
         entry: FamilyOSConfigEntry,
         client: FamilyOS,
-        interval: dt.timedelta,
     ) -> None:
-        super().__init__(hass, LOGGER, config_entry=entry, name=DOMAIN, update_interval=interval)
+        # FamilyData compares by value, so a poll that finds nothing new does not wake the entities.
+        super().__init__(
+            hass, LOGGER, config_entry=entry, name=DOMAIN, update_interval=SCAN_INTERVAL, always_update=False
+        )
         self.client = client
         self._cursor: int | None = None
         self._rrules: dict[str, str | None] = {}
@@ -130,14 +125,20 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
                 if not self._paused:
                     self._paused = True
                     LOGGER.warning("The app is paused in FamilyOS; the entities are unavailable until it is resumed")
-                raise UpdateFailed("This app is paused in FamilyOS") from err
-            raise ConfigEntryAuthFailed("FamilyOS no longer accepts the key") from err
+                raise UpdateFailed(translation_domain=DOMAIN, translation_key="update_paused") from err
+            raise ConfigEntryAuthFailed(translation_domain=DOMAIN, translation_key="auth_failed") from err
         except RateLimited as err:
-            raise UpdateFailed("FamilyOS asked us to slow down", retry_after=err.retry_after) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN, translation_key="update_rate_limited", retry_after=err.retry_after
+            ) from err
         except (FamilyOSConnectionError, FamilyOSTimeoutError) as err:
-            raise UpdateFailed(_said("Cannot reach FamilyOS", err)) from err
+            raise UpdateFailed(translation_domain=DOMAIN, translation_key="update_unreachable") from err
         except FamilyOSError as err:
-            raise UpdateFailed(_said("FamilyOS answered with an error", err)) from err
+            raise UpdateFailed(
+                translation_domain=DOMAIN,
+                translation_key="update_failed",
+                translation_placeholders={"message": str(err)},
+            ) from err
         if self._paused:
             self._paused = False
             LOGGER.info("The app is resumed in FamilyOS")
@@ -145,7 +146,9 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
 
     async def _refresh(self) -> FamilyData:
         discovery = await self.client.discover()
-        zone = ZoneInfo(discovery.time_zone)
+        # Loading a zone reads the tz database from disk the first time a name is seen; Home Assistant does that in
+        # the executor and caches it. An unknown name falls back to Home Assistant's own zone.
+        zone = await dt_util.async_get_time_zone(discovery.time_zone) or dt_util.get_default_time_zone()
         today = dt.datetime.now(zone).date()
         features = frozenset(
             feature
@@ -160,17 +163,19 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
             features |= {FEATURE_DRAFTS}
         previous = self.data
 
+        # The cursor moves on only once everything it covers has been read, so a read that fails is made again by the
+        # next poll instead of its changes being lost.
         stale: set[str] = set()
         if previous is None or self._cursor is None:
             stale = set(features)
-            self._cursor = (await self.client.changes()).cursor
+            cursor = (await self.client.changes()).cursor
         else:
             try:
-                touched = await self._changes_since(self._cursor)
+                touched, cursor = await self._changes_since(self._cursor)
             except CursorExpired:
                 LOGGER.debug("The change log no longer reaches back far enough; reading everything again")
                 self._rrules.clear()
-                self._cursor = (await self.client.changes()).cursor
+                cursor = (await self.client.changes()).cursor
                 touched = {"calendar", "lists", "chores", _DRAFT_CHANGE}
             stale = {feature for feature in features if _FEATURE_EXTENSIONS.get(feature) in touched}
             if drafts_listed:
@@ -235,13 +240,14 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
                 data.drafts = []
                 data.features = features - {FEATURE_DRAFTS}
                 self._drafts_refused = operations
+        self._cursor = cursor
         return data
 
     async def _shopping_items(self, list_id: str) -> list[ShoppingItem]:
         return [item async for item in self.client.iter_shopping_items(list_id)]
 
-    async def _changes_since(self, cursor: int) -> set[str]:
-        """The parts of FamilyOS that changed since the cursor; moves the cursor on."""
+    async def _changes_since(self, cursor: int) -> tuple[set[str], int]:
+        """The parts of FamilyOS that changed since the cursor, and the cursor to continue from."""
         touched: set[str] = set()
         while True:
             answer = await self.client.changes(cursor)
@@ -251,9 +257,9 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
                     touched.add(_DRAFT_CHANGE)
                 if change.extension == "calendar":
                     self._rrules.pop(change.id, None)
-            cursor = self._cursor = answer.cursor
+            cursor = answer.cursor
             if not answer.more:
-                return touched
+                return touched, cursor
 
     # --- what the entities ask for ------------------------------------------------------------------------
 
@@ -262,9 +268,9 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
         return self.last_update_success and self.data is not None and feature in self.data.features
 
     @property
-    def time_zone(self) -> ZoneInfo:
+    def time_zone(self) -> dt.tzinfo:
         """The family's time zone (until the first refresh, the server's)."""
-        return self.data.time_zone if self.data else ZoneInfo(str(dt_util.get_default_time_zone()))
+        return self.data.time_zone if self.data else dt_util.get_default_time_zone()
 
     async def async_rrule(self, event_id: str) -> str | None:
         """The repeat rule of an event, kept until the event changes (Home Assistant needs it to treat an
@@ -293,6 +299,21 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
 
     # --- writing ------------------------------------------------------------------------------------------
 
+    def translated_error(self, err: FamilyOSError) -> HomeAssistantError:
+        """The error to show for something FamilyOS refused or could not do (a refused key starts a new sign-in)."""
+        if isinstance(err, AuthenticationError):
+            if _is_paused(err):
+                return HomeAssistantError(translation_domain=DOMAIN, translation_key="paused")
+            self.config_entry.async_start_reauth(self.hass)
+            return HomeAssistantError(translation_domain=DOMAIN, translation_key="auth_failed")
+        if isinstance(err, (FamilyOSConnectionError, FamilyOSTimeoutError)):
+            return HomeAssistantError(translation_domain=DOMAIN, translation_key="unreachable")
+        return HomeAssistantError(
+            translation_domain=DOMAIN,
+            translation_key="forbidden" if isinstance(err, ForbiddenError) else "request_failed",
+            translation_placeholders={"message": str(err)},
+        )
+
     async def async_write[T](self, answer: Awaitable[Applied[T] | Drafted], subject: str) -> Applied[T] | Drafted:
         """Wait for a write. A change that waits for approval is told to the family and changes nothing here.
 
@@ -300,41 +321,23 @@ class FamilyOSCoordinator(DataUpdateCoordinator[FamilyData]):
         """
         try:
             outcome = await answer
-        except AuthenticationError as err:
-            if _is_paused(err):
-                raise HomeAssistantError(translation_domain=DOMAIN, translation_key="paused") from err
-            self.config_entry.async_start_reauth(self.hass)
-            raise HomeAssistantError(translation_domain=DOMAIN, translation_key="auth_failed") from err
-        except ForbiddenError as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="forbidden", translation_placeholders={"message": str(err)}
-            ) from err
-        except (FamilyOSConnectionError, FamilyOSTimeoutError) as err:
-            raise HomeAssistantError(
-                translation_domain=DOMAIN, translation_key="unreachable", translation_placeholders={"message": str(err)}
-            ) from err
         except FamilyOSError as err:
             if isinstance(err, ConflictError):
                 # The thing is not what we last saw; show what it is now.
-                await self.async_refresh()
-            raise HomeAssistantError(
-                translation_domain=DOMAIN,
-                translation_key="request_failed",
-                translation_placeholders={"message": str(err)},
-            ) from err
+                await self.async_request_refresh()
+            raise self.translated_error(err) from err
         if isinstance(outcome, Drafted):
             await self._async_tell_waiting(outcome, subject)
         # A suggestion changes nothing here, but it is counted among the ones that wait.
-        await self.async_refresh()
+        await self.async_request_refresh()
         return outcome
 
     async def _async_tell_waiting(self, drafted: Drafted, subject: str) -> None:
-        translations = await async_get_translations(self.hass, self.hass.config.language, "exceptions", [DOMAIN])
+        translations = await async_get_translations(self.hass, self.hass.config.language, "common", [DOMAIN])
         template = translations.get(
-            f"component.{DOMAIN}.exceptions.waiting_for_approval.message",
-            "Waiting for approval in FamilyOS: {subject}",
+            f"component.{DOMAIN}.common.waiting_for_approval", "Waiting for approval in FamilyOS: {subject}"
         )
-        message = template.replace("{subject}", subject)
+        message = template.format(subject=subject)
         LOGGER.info("%s (suggestion %s)", message, drafted.draft_id)
         persistent_notification.async_create(
             self.hass,

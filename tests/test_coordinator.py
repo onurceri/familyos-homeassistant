@@ -1,6 +1,7 @@
 """The coordinator: what it reads when, and how it fails."""
 
 import datetime as dt
+from collections.abc import AsyncIterator
 from unittest.mock import AsyncMock, MagicMock
 
 import pytest
@@ -17,10 +18,12 @@ from familyos import (
 from freezegun.api import FrozenDateTimeFactory
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import UpdateFailed
+from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry, async_fire_time_changed
 
-from .common import ALL_OPERATIONS, OPERATIONS_04, Stream, changes, discovery, draft_summary, make_entry
+from .common import ALL_OPERATIONS, OPERATIONS_04, Stream, changes, discovery, draft_summary, make_entry, task
 
 READS = (
     "iter_occurrences",
@@ -51,6 +54,21 @@ async def test_first_refresh_reads_everything_once(
     assert [o.title for o in data.occurrences] == ["Dentist", "Swimming", "Trip"]
     assert data.today == dt.date(2026, 10, 20)
     assert data.features == {"calendar", "shopping", "tasks", "chores", "board", "drafts"}
+
+
+async def test_uses_the_family_time_zone(hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock) -> None:
+    client.discover.return_value = discovery(time_zone="America/New_York")
+    await entry.runtime_data.async_refresh()
+    assert str(entry.runtime_data.time_zone) == "America/New_York"
+
+
+async def test_an_unknown_time_zone_falls_back_to_home_assistants(
+    hass: HomeAssistant, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    client.discover.return_value = discovery(time_zone="Nowhere/Atlantis")
+    await entry.runtime_data.async_refresh()
+    assert entry.runtime_data.last_update_success
+    assert entry.runtime_data.time_zone is dt_util.get_default_time_zone()
 
 
 async def test_nothing_changed_reads_only_the_suggestions(
@@ -146,27 +164,29 @@ async def test_unreachable_makes_entities_unavailable(
 
 
 @pytest.mark.parametrize(
-    ("error", "message"),
+    ("error", "key", "placeholders"),
     [
-        (ConnectionError("Cannot reach FamilyOS: ClientConnectorError"), "Cannot reach FamilyOS: ClientConnectorError"),
-        (TimeoutError("FamilyOS did not answer in time"), "FamilyOS did not answer in time"),
-        (FamilyOSError("FamilyOS answered with nothing", status=500), "FamilyOS answered with nothing"),
-        (FamilyOSError("Something broke", status=500), "FamilyOS answered with an error: Something broke"),
+        (ConnectionError("Cannot reach FamilyOS: ClientConnectorError"), "update_unreachable", None),
+        (TimeoutError("FamilyOS did not answer in time"), "update_unreachable", None),
+        (FamilyOSError("Something broke", status=500), "update_failed", {"message": "Something broke"}),
     ],
 )
-async def test_the_failure_message_names_the_cause_once(
+async def test_a_failed_poll_is_told_with_a_translation(
     hass: HomeAssistant,
     freezer: FrozenDateTimeFactory,
     entry: MockConfigEntry,
     client: MagicMock,
     error: Exception,
-    message: str,
+    key: str,
+    placeholders: dict[str, str] | None,
 ) -> None:
     client.discover = AsyncMock(side_effect=error)
     await _poll(hass, freezer, entry)
     failure = entry.runtime_data.last_exception
     assert isinstance(failure, UpdateFailed)
-    assert str(failure) == message
+    assert failure.translation_domain == "familyos"
+    assert failure.translation_key == key
+    assert failure.translation_placeholders == placeholders
 
 
 async def test_key_refused_starts_reauth(
@@ -253,9 +273,11 @@ async def test_role_without_lists_hides_them(
     client.discover = AsyncMock(return_value=discovery(operations=["calendar.listOccurrences", "chores.listChores"]))
     await _poll(hass, freezer, entry)
     assert hass.states.get("todo.familyos_tasks").state == "unavailable"
-    assert hass.states.get("todo.familyos_shopping_groceries").state == "unavailable"
+    assert hass.states.get("todo.familyos_groceries").state == "unavailable"
     assert hass.states.get("calendar.familyos_calendar").state != "unavailable"
     assert entry.runtime_data.data.shopping_lists == []
+    # A list that is only hidden is not removed: it comes back when the role may read lists again.
+    assert er.async_get(hass).async_get("todo.familyos_groceries") is not None
 
 
 async def test_rrule_is_kept_until_the_event_changes(entry: MockConfigEntry, client: MagicMock) -> None:
@@ -350,3 +372,62 @@ async def test_a_new_day_reads_the_suggestions_again_on_04(
     freezer.tick(dt.timedelta(days=1))
     await _poll(hass, freezer, entry)
     assert client.iter_drafts.calls == reads + 1
+
+
+async def _failing(*args: object, **kwargs: object) -> AsyncIterator[object]:
+    raise FamilyOSError("down", status=500)
+    yield  # makes this an async generator
+
+
+async def test_a_failed_read_does_not_lose_the_changes_it_was_told_of(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    coordinator = entry.runtime_data
+    assert coordinator._cursor == 1
+    client.changes = AsyncMock(return_value=changes(("lists", "shop_list_1"), cursor=7))
+    working = client.iter_shopping_lists
+    client.iter_shopping_lists = _failing
+    await _poll(hass, freezer, entry)
+    assert not coordinator.last_update_success
+    assert coordinator._cursor == 1
+
+    # The next poll asks from the same cursor, so the lists are read after all.
+    client.iter_shopping_lists = working
+    reads = working.calls
+    await _poll(hass, freezer, entry)
+    assert coordinator.last_update_success
+    assert client.changes.await_args_list[-1].args == (1,)
+    assert working.calls == reads + 1
+    assert coordinator._cursor == 7
+
+
+async def test_a_failed_read_after_an_expired_cursor_keeps_the_old_cursor(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    coordinator = entry.runtime_data
+    client.changes = AsyncMock(side_effect=[CursorExpired("gone", status=410), changes(cursor=40)])
+    working = client.iter_tasks
+    client.iter_tasks = _failing
+    await _poll(hass, freezer, entry)
+    assert not coordinator.last_update_success
+    assert coordinator._cursor == 1
+
+    client.iter_tasks = working
+    client.changes = AsyncMock(side_effect=[CursorExpired("gone", status=410), changes(cursor=41)])
+    await _poll(hass, freezer, entry)
+    assert coordinator.last_update_success
+    assert coordinator._cursor == 41
+
+
+async def test_a_poll_that_finds_nothing_new_does_not_wake_the_entities(
+    hass: HomeAssistant, freezer: FrozenDateTimeFactory, entry: MockConfigEntry, client: MagicMock
+) -> None:
+    coordinator = entry.runtime_data
+    woken: list[None] = []
+    coordinator.async_add_listener(lambda: woken.append(None))
+    await _poll(hass, freezer, entry)
+    assert woken == []
+    client.iter_tasks.items.append(task("task_9", "Call the plumber"))
+    client.changes = AsyncMock(return_value=changes(("lists", "task_9", "task"), cursor=2))
+    await _poll(hass, freezer, entry)
+    assert len(woken) == 1

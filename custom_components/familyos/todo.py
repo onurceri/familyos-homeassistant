@@ -5,19 +5,23 @@ from typing import Any
 
 from familyos import ShoppingItem, ShoppingList, Task
 from homeassistant.components.todo import (
+    DOMAIN as TODO_DOMAIN,
+)
+from homeassistant.components.todo import (
     TodoItem,
     TodoItemStatus,
     TodoListEntity,
     TodoListEntityFeature,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .const import FEATURE_SHOPPING, FEATURE_TASKS
 from .coordinator import FamilyOSConfigEntry, FamilyOSCoordinator
 from .entity import FamilyOSEntity
 
-PARALLEL_UPDATES = 0
+PARALLEL_UPDATES = 1
 
 
 async def async_setup_entry(
@@ -30,23 +34,44 @@ async def async_setup_entry(
     known: set[str] = set()
 
     @callback
-    def add_new_lists() -> None:
-        if coordinator.data is None:
+    def sync_lists() -> None:
+        data = coordinator.data
+        if data is None:
             return
-        fresh = [shopping for shopping in coordinator.data.shopping_lists if shopping.id not in known]
+        fresh = [shopping for shopping in data.shopping_lists if shopping.id not in known]
         known.update(shopping.id for shopping in fresh)
         if fresh:
             async_add_entities(ShoppingTodo(coordinator, entry, shopping) for shopping in fresh)
+        if FEATURE_SHOPPING in data.features:
+            # The lists were read from FamilyOS, so one that is not among them is gone for good (while the feature
+            # is switched off or refused, the entities only show as unavailable).
+            present = {shopping_unique_id(entry, shopping.id) for shopping in data.shopping_lists}
+            prefix = shopping_unique_id(entry, "")
+            registry = er.async_get(hass)
+            # Walk the registry, not only the lists seen this session: one deleted while Home Assistant was down
+            # is gone too.
+            for registered in er.async_entries_for_config_entry(registry, entry.entry_id):
+                if (
+                    registered.domain == TODO_DOMAIN
+                    and registered.unique_id.startswith(prefix)
+                    and registered.unique_id not in present
+                ):
+                    known.discard(registered.unique_id.removeprefix(prefix))
+                    registry.async_remove(registered.entity_id)
 
-    add_new_lists()
-    entry.async_on_unload(coordinator.async_add_listener(add_new_lists))
+    sync_lists()
+    entry.async_on_unload(coordinator.async_add_listener(sync_lists))
+
+
+def shopping_unique_id(entry: FamilyOSConfigEntry, list_id: str) -> str:
+    """The unique ID of the entity of a shopping list."""
+    return f"{entry.entry_id}_shopping_{list_id}"
 
 
 class ShoppingTodo(FamilyOSEntity, TodoListEntity):
     """One shopping list. Ticking an item off here ticks it off in FamilyOS."""
 
     feature = FEATURE_SHOPPING
-    _attr_translation_key = "shopping"
     _attr_supported_features = (
         TodoListEntityFeature.CREATE_TODO_ITEM
         | TodoListEntityFeature.UPDATE_TODO_ITEM
@@ -56,7 +81,15 @@ class ShoppingTodo(FamilyOSEntity, TodoListEntity):
     def __init__(self, coordinator: FamilyOSCoordinator, entry: FamilyOSConfigEntry, shopping: ShoppingList) -> None:
         super().__init__(coordinator, entry, f"shopping_{shopping.id}")
         self._list_id = shopping.id
-        self._attr_translation_placeholders = {"list": shopping.name}
+        self._attr_name = shopping.name
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """A list renamed in FamilyOS is renamed here."""
+        data = self.coordinator.data
+        if data and (shopping := next((s for s in data.shopping_lists if s.id == self._list_id), None)):
+            self._attr_name = shopping.name
+        super()._handle_coordinator_update()
 
     def _items(self) -> list[ShoppingItem]:
         return self.coordinator.data.shopping_items.get(self._list_id, []) if self.coordinator.data else []
@@ -91,7 +124,7 @@ class ShoppingTodo(FamilyOSEntity, TodoListEntity):
         client = self.coordinator.client
         current = next((i for i in self._items() if i.id == item.uid), None)
         if current is None or item.uid is None:
-            await self.coordinator.async_refresh()
+            await self.coordinator.async_request_refresh()
             return
         if item.summary and item.summary != current.title:
             await self.coordinator.async_write(client.patch_shopping_item(item.uid, title=item.summary), item.summary)
@@ -168,7 +201,7 @@ class TasksTodo(FamilyOSEntity, TodoListEntity):
         client = self.coordinator.client
         current = next((t for t in self._tasks() if t.id == item.uid), None)
         if current is None or item.uid is None:
-            await self.coordinator.async_refresh()
+            await self.coordinator.async_request_refresh()
             return
         zone = self.coordinator.time_zone
         changes: dict[str, Any] = {}

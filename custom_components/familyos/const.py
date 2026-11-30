@@ -7,11 +7,10 @@ DOMAIN = "familyos"
 LOGGER: Logger = getLogger(__package__)
 
 CONF_ACT_FOR = "act_for"
-CONF_SCAN_INTERVAL = "scan_interval"
 
-DEFAULT_SCAN_INTERVAL = 60
-MIN_SCAN_INTERVAL = 15
-MAX_SCAN_INTERVAL = 3600
+# How often FamilyOS is asked. Asking is cheap (its change log says what to read again), and an automation that calls
+# `homeassistant.update_entity` can ask more often.
+SCAN_INTERVAL = timedelta(seconds=60)
 
 # How far ahead the calendar entity looks for "the next event".
 EVENT_WINDOW = timedelta(days=60)
