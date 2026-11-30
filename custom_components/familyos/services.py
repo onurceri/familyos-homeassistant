@@ -5,10 +5,10 @@ from typing import Any
 
 import probatio as vol
 from familyos import Applied, Drafted
-from homeassistant.config_entries import ConfigEntryState
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_get_config_entry
 
 from .const import DOMAIN, FEATURE_BOARD, FEATURE_CHORES
 from .coordinator import FamilyOSConfigEntry, FamilyOSCoordinator
@@ -19,7 +19,7 @@ POST_NOTE_SCHEMA = vol.Schema(
     {
         vol.Required("text"): vol.All(cv.string, vol.Length(min=1, max=2000)),
         vol.Optional("pinned"): cv.boolean,
-        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required(ATTR_ENTRY): cv.string,
     }
 )
 EDIT_NOTE_SCHEMA = vol.Schema(
@@ -28,32 +28,24 @@ EDIT_NOTE_SCHEMA = vol.Schema(
         vol.Optional("text"): vol.All(cv.string, vol.Length(min=1, max=2000)),
         vol.Optional("paper"): cv.string,
         vol.Optional("ends_on"): cv.date,
-        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required(ATTR_ENTRY): cv.string,
     }
 )
-REMOVE_NOTE_SCHEMA = vol.Schema({vol.Required("note"): cv.string, vol.Optional(ATTR_ENTRY): cv.string})
+REMOVE_NOTE_SCHEMA = vol.Schema({vol.Required("note"): cv.string, vol.Required(ATTR_ENTRY): cv.string})
 COMPLETE_CHORE_SCHEMA = vol.Schema(
     {
         vol.Required("chore"): cv.string,
         vol.Optional("due_date"): cv.date,
         vol.Optional("done_by"): cv.string,
-        vol.Optional(ATTR_ENTRY): cv.string,
+        vol.Required(ATTR_ENTRY): cv.string,
     }
 )
 
 
 def _coordinator(hass: HomeAssistant, call: ServiceCall) -> FamilyOSCoordinator:
-    """The FamilyOS the call is for: the one named, or the only one."""
-    entries: list[FamilyOSConfigEntry] = [
-        entry
-        for entry in hass.config_entries.async_entries(DOMAIN)
-        if entry.state is ConfigEntryState.LOADED and (call.data.get(ATTR_ENTRY) in (None, entry.entry_id))
-    ]
-    if not entries:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_such_entry")
-    if len(entries) > 1:
-        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="several_entries")
-    return entries[0].runtime_data
+    """The FamilyOS the call is for."""
+    entry: FamilyOSConfigEntry = async_get_config_entry(hass, DOMAIN, call.data[ATTR_ENTRY])
+    return entry.runtime_data
 
 
 def _answer(outcome: Applied[Any] | Drafted, result_id: str | None) -> dict[str, Any]:
